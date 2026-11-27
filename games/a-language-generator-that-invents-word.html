@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Language Generator</title>
+    <style>
+        body { font-family: monospace; background: #000; color: #0f0; padding: 20px; }
+        #word { font-size: 4em; margin: 20px 0; }
+        button { padding: 10px 20px; font-size: 1.2em; margin: 5px; }
+        #score { font-size: 1.5em; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Language Generator</h1>
+    <div id="score">Score: 0</div>
+    <div id="word">_ _ _ _</div>
+    <button onclick="generateWord()">Generate Word</button>
+    <button onclick="checkAnswer()">Check Answer</button>
+    <div id="feedback"></div>
+
+    <script>
+        const words = ['apple', 'banana', 'cherry', 'dates', 'elderberry'];
+        let currentWord = '';
+        let score = 0;
+        let attempts = 0;
+        const maxAttempts = 3;
+        const feedback = document.getElementById('feedback');
+        const scoreDisplay = document.getElementById('score');
+        const wordDisplay = document.getElementById('word');
+
+        function generateWord() {
+            currentWord = words[Math.floor(Math.random() * words.length)];
+            wordDisplay.textContent = '_ '.repeat(currentWord.length).slice(0, currentWord.length);
+            attempts = 0;
+            feedback.textContent = '';
+        }
+
+        function checkAnswer() {
+            attempts++;
+            if (attempts > maxAttempts) {
+                feedback.textContent = 'Game Over! The word was: ' + currentWord;
+                return;
+            }
+
+            const rawAnswer = prompt('Enter your answer:');
+            if (rawAnswer === null || rawAnswer === undefined) {
+                attempts--;
+                return;
+            }
+            const answer = String(rawAnswer).toLowerCase();
+            if (!answer) {
+                attempts--;
+                return;
+            }
+
+            if (answer === currentWord) {
+                score += 10;
+                scoreDisplay.textContent = 'Score: ' + score;
+                feedback.textContent = 'Correct! Well done!';
+                generateWord();
+            } else {
+                feedback.textContent = 'Incorrect. Try again! Attempts left: ' + (maxAttempts - attempts);
+            }
+        }
+
+        // Initialize with a generated word
+        generateWord();
+    </script>
+</body>
+</html>

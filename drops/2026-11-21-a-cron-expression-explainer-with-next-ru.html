@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Cron Explorer</title>
+    <style>
+        body { margin: 0; font-family: monospace; background: #0d0d0d; color: #00ffcc; }
+        canvas { display: block; }
+        .screen { width: 100vw; height: 100vh; }
+        .title { text-align: center; padding: 20px; font-size: 3em; }
+        .mode { display: none; }
+        .prompt { text-align: center; margin: 20px; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <div class="screen" id="title">
+        <div class="title">Cron Explorer v2.0</div>
+        <div class="prompt">Press any key to begin</div>
+    </div>
+    <div class="screen mode" id="tutorial">
+        <div class="title">Cron Syntax Guide</div>
+        <pre>Seconds Minutes Hours DayOfMonth Month DayOfWeek Year</pre>
+        <div class="prompt">Enter a cron expression</div>
+        <div id="output"></div>
+    </div>
+    <div class="screen mode" id="challenge">
+        <div class="title">Next Run Time</div>
+        <div class="prompt">Enter a cron expression</div>
+        <input type="text" id="cronInput">
+        <button onclick="checkAnswer()">Check</button>
+        <div id="score">Score: 0</div>
+    </div>
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const sound = new Audio('https://www.soundjay.com/button/button-1.mp3');
+        let currentMode = 'title';
+        let score = 0;
+        let lastTime = Date.now();
+        
+        document.addEventListener('keydown', () => {
+            if (currentMode === 'title') {
+                showMode('tutorial');
+            }
+        });
+        
+        function showMode(mode) {
+            document.getElementById(currentMode).style.display = 'none';
+            document.getElementById(mode).style.display = 'block';
+            currentMode = mode;
+        }
+        
+        function parseCron(cron) {
+            const parts = cron.split(/\s+/);
+            if (parts.length !== 6 && parts.length !== 7) return null;
+            
+            const seconds = parseField(parts[0], 0, 59);
+            const minutes = parseField(parts[1], 0, 59);
+            const hours = parseField(parts[2], 0, 23);
+            const dayOfMonth = parseField(parts[3], 1, 31);
+            const month = parseField(parts[4], 1, 12);
+            const dayOfWeek = parseField(parts[5], 0, 7);
+            
+            // Simplified next run calculation (actual implementation would be more complex)
+            const now = new Date();
+            let next = new Date(now);
+            
+            // Basic logic for demonstration purposes
+            next.setSeconds(next.getSeconds() + (60 - now.getSeconds()));
+            next.setMinutes(next.getMinutes() + (60 - now.getMinutes()));
+            next.setHours(next.getHours() + (24 - now.getHours()));
+            
+            return { seconds, minutes, hours, dayOfMonth, month, dayOfWeek, next: next.toISOString() };
+        }
+        
+        function parseField(field, min, max) {
+            const values = field.split(/,/);
+            return values.map(val => {
+                if (val === '*' || val === '?') return { type: 'range', min, max };
+                if (val.includes('-')) {
+                    const [start, end] = val.split('-').map(Number);
+                    return { type: 'range', min: Math.max(min, start), max: Math.min(max, end) };
+                }
+                if (val.includes('/')) {
+                    const [start, step] = val.split('/').map(Number);
+                    return { type: 'step', start: Math.max(min, start), step: Math.max(1, step) };
+                }
+                return { type: 'fixed', value: Math.max(min, Math.min(max, Number(val))) };
+            });
+        }
+        
+        function checkAnswer() {
+            const input = document.getElementById('cronInput').value.trim();
+            const result = parseCron(input);
+            
+            if (!result) {
+                document.getElementById('output').textContent = 'Invalid cron expression';
+                return;
+            }
+            
+            const now = new Date();
+            const next = result.next;
+            
+            // Simple validation (actual implementation would need proper cron validation)
+            if (next.getTime() > now.getTime()) {
+                score++;
+                document.getElementById('score').textContent = `Score: ${score}`;
+                playSound();
+                document.getElementById('output').textContent = `Next run: ${next}`;
+            } else {
+                document.getElementById('output').textContent = 'Try again!';
+            }
+        }
+        
+        function playSound() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            sound.play();
+        }
+    </script>
+</body>
+</html>

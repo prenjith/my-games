@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCANA — Duels of the Fallen</title>
+<style>
+  :root{
+    --bg:#0a0912;
+    --bg2:#141127;
+    --panel:#1b1733;
+    --panel2:#241f42;
+    --gold:#f2c96b;
+    --gold2:#b98a2e;
+    --red:#e5484d;
+    --green:#4ecb71;
+    --blue:#5b8cff;
+    --purple:#a06bff;
+    --txt:#ece9ff;
+    --dim:#9a94c0;
+    --shadow:0 10px 30px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:radial-gradient(circle at 50% -10%, #241a4a 0%, var(--bg) 55%, #05040a 100%);
+    color:var(--txt);
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    overflow:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  #stars{position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0;}
+  .screen{
+    position:fixed; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:center; z-index:1; padding:16px;
+  }
+  .screen.active{display:flex; animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0; transform:scale(.985);} to{opacity:1; transform:scale(1);}}
+  h1,h2,h3{font-family:"Palatino Linotype",Georgia,serif; letter-spacing:2px;}
+
+  /* ---------- TITLE ---------- */
+  .title-wrap{text-align:center; max-width:760px;}
+  .logo{
+    font-size:clamp(44px,9vw,104px); font-weight:700;
+    background:linear-gradient(180deg,#fff3cf 0%,var(--gold) 45%,var(--gold2) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 44px rgba(242,201,107,.25);
+    animation:glow 3.4s ease-in-out infinite;
+    line-height:1;
+  }
+  @keyframes glow{0%,100%{filter:drop-shadow(0 0 8px rgba(242,201,107,.25));} 50%{filter:drop-shadow(0 0 26px rgba(242,201,107,.6));}}
+  .subtitle{color:var(--dim); letter-spacing:6px; text-transform:uppercase; font-size:13px; margin-top:14px;}
+  .tagline{color:#cfc7f0; margin-top:26px; font-size:16px; line-height:1.7; max-width:520px; margin-left:auto; margin-right:auto;}
+  .btn{
+    font-family:inherit; cursor:pointer; border:none; color:#1a1430;
+    background:linear-gradient(180deg,#ffe6a8,var(--gold) 45%,var(--gold2));
+    padding:14px 34px; border-radius:12px; font-size:17px; font-weight:700; letter-spacing:1.5px;
+    box-shadow:0 6px 0 #6b4c11, 0 12px 24px rgba(0,0,0,.45);
+    transition:transform .12s ease, box-shadow .12s ease, filter .12s;
+    text-transform:uppercase;
+  }
+  .btn:hover{transform:translateY(-2px); filter:brightness(1.08);}
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 #6b4c11;}
+  .btn.ghost{
+    background:linear-gradient(180deg,#3a3266,#251f45); color:var(--txt);
+    box-shadow:0 6px 0 #14102a, 0 12px 22px rgba(0,0,0,.4);
+  }
+  .btn.ghost:hover{filter:brightness(1.2);}
+  .btn.small{padding:9px 18px; font-size:13px; box-shadow:0 4px 0 #6b4c11;}
+  .btn.ghost.small{box-shadow:0 4px 0 #14102a;}
+  .btn:disabled{opacity:.4; cursor:not-allowed; transform:none; filter:grayscale(.4);}
+  .title-btns{display:flex; gap:16px; justify-content:center; margin-top:44px; flex-wrap:wrap;}
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; height:58px; z-index:5;
+    display:flex; align-items:center; gap:18px; padding:0 20px;
+    background:linear-gradient(180deg,rgba(10,9,18,.95),rgba(10,9,18,.35));
+    border-bottom:1px solid rgba(242,201,107,.12);
+    backdrop-filter:blur(6px);
+  }
+  .stat{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--dim);}
+  .stat b{color:var(--txt); font-size:16px;}
+  .spacer{flex:1;}
+
+  /* ---------- MAP ---------- */
+  .map-scroll{width:100%; max-width:900px; overflow-y:auto; max-height:calc(100vh - 90px); padding:14px 6px 40px; margin-top:58px;}
+  .map-title{text-align:center; color:var(--gold); letter-spacing:5px; text-transform:uppercase; font-size:13px; margin:14px 0 24px;}
+  .nodes{display:flex; flex-direction:column; align-items:center; gap:2px;}
+  .node{
+    width:min(560px,92vw); display:flex; align-items:center; gap:16px;
+    background:linear-gradient(120deg,var(--panel),var(--panel2));
+    border:1px solid rgba(255,255,255,.07); border-radius:14px; padding:14px 18px;
+    box-shadow:var(--shadow); position:relative; transition:transform .15s, border-color .2s, box-shadow .2s;
+  }
+  .node.avail{cursor:pointer; border-color:rgba(242,201,107,.5);}
+  .node.avail:hover{transform:translateX(6px) scale(1.015); box-shadow:0 12px 34px rgba(242,201,107,.18);}
+  .node.done{opacity:.5;}
+  .node.locked{opacity:.32;}
+  .node .art{font-size:38px; filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)); width:54px; text-align:center;}
+  .node .info{flex:1;}
+  .node .info h3{font-size:18px; letter-spacing:1px;}
+  .node .info p{font-size:12.5px; color:var(--dim); margin-top:4px;}
+  .node .badge{font-size:11px; text-transform:uppercase; letter-spacing:2px; padding:5px 11px; border-radius:20px; font-weight:700;}
+  .badge.avail{background:rgba(242,201,107,.16); color:var(--gold); border:1px solid rgba(242,201,107,.4); animation:pulse 1.8s infinite;}
+  .badge.done{background:rgba(78,203,113,.14); color:var(--green); border:1px solid rgba(78,203,113,.35);}
+  .badge.locked{background:rgba(255,255,255,.05); color:var(--dim); border:1px solid rgba(255,255,255,.08);}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.55;}}
+  .connector{width:3px; height:20px; background:linear-gradient(180deg,rgba(242,201,107,.45),rgba(242,201,107,.08)); border-radius:2px;}
+  .connector.done{background:linear-gradient(180deg,rgba(78,203,113,.5),rgba(78,203,113,.1));}
+
+  /* ---------- BATTLE ---------- */
+  #screen-battle{justify-content:flex-start; padding:0;}
+  .battlefield{width:100%; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:70px 12px 8px; position:relative; overflow:hidden;}
+  .arena{
+    flex:1; width:100%; max-width:1000px; display:flex; align-items:center; justify-content:space-around; gap:20px; padding:8px;
+  }
+  .combatant{display:flex; flex-direction:column; align-items:center; gap:10px; position:relative;}
+  .avatar{
+    width:132px; height:132px; border-radius:24px; display:flex; align-items:center; justify-content:center;
+    font-size:74px; position:relative;
+    background:radial-gradient(circle at 35% 25%, rgba(255,255,255,.16), rgba(0,0,0,.35));
+    border:2px solid rgba(255,255,255,.12); box-shadow:var(--shadow);
+    transition:transform .12s;
+  }
+  .avatar.hurt{animation:shake .32s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-9px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(4px);}}
+  .avatar.lunge{animation:lunge .3s;}
+  @keyframes lunge{0%,100%{transform:translateY(0) scale(1);}45%{transform:translateY(14px) scale(1.06);}}
+  .hpbar{width:150px; height:20px; border-radius:10px; background:#2a2140; border:1px solid rgba(255,255,255,.1); overflow:hidden; position:relative; box-shadow:inset 0 2px 6px rgba(0,0,0,.5);}
+  .hpfill{height:100%; background:linear-gradient(180deg,#63e58a,#2fae57); transition:width .4s cubic-bezier(.2,.8,.3,1); border-radius:9px;}
+  .hpfill.enemy{background:linear-gradient(180deg,#ff7b7f,#c62f36);}
+  .hptext{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; text-shadow:0 1px 3px #000;}
+  .blockbadge{
+    position:absolute; top:-10px; left:-10px; min-width:34px; height:34px; border-radius:50%;
+    background:linear-gradient(180deg,#8fb8ff,#3f6fd8); color:#fff; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:14px; border:2px solid rgba(255,255,255,.5); box-shadow:0 4px 12px rgba(60,110,220,.5);
+  }
+  .statusrow{display:flex; gap:6px; flex-wrap:wrap; justify-content:center; min-height:22px;}
+  .status{font-size:11px; padding:3px 8px; border-radius:10px; font-weight:700; border:1px solid; background:rgba(0,0,0,.35);}
+  .st-str{color:#ff9a4d; border-color:rgba(255,154,77,.5);}
+  .st-weak{color:#c39bff; border-color:rgba(195,155,255,.5);}
+  .st-vuln{color:#ff7ba8; border-color:rgba(255,123,168,.5);}
+  .st-poison{color:#8ee65f; border-color:rgba(142,230,95,.5);}
+  .st-thorns{color:#8fd0ff; border-color:rgba(143,208,255,.5);}
+  .st-regen{color:#7bf0b6; border-color:rgba(123,240,182,.5);}
+  .cname{font-family:"Palatino Linotype",Georgia,serif; letter-spacing:2px; font-size:15px; color:#e8e2ff;}
+  .intent{
+    display:flex; align-items:center; gap:8px; padding:7px 14px; border-radius:12px;
+    background:rgba(20,16,40,.85); border:1px solid rgba(255,255,255,.12); font-size:14px; font-weight:700;
+    box-shadow:0 6px 16px rgba(0,0,0,.5);
+  }
+  .intent.attack{color:#ff8b8f; border-color:rgba(255,110,115,.4);}
+  .intent.block{color:#8fb8ff; border-color:rgba(90,140,255,.4);}
+  .intent.buff{color:#ffd36b; border-color:rgba(242,201,107,.4);}
+  .intent.debuff{color:#c39bff; border-color:rgba(160,107,255,.4);}
+
+  /* piles + energy */
+  .pilecol{display:flex; flex-direction:column; gap:10px; align-items:center;}
+  .pile{
+    width:74px; height:98px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2px; font-size:11px; color:var(--dim); cursor:pointer;
+    background:linear-gradient(160deg,#2c2550,#1a1633); border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 6px 16px rgba(0,0,0,.4); transition:transform .15s;
+  }
+  .pile:hover{transform:translateY(-3px); border-color:rgba(242,201,107,.4);}
+  .pile b{font-size:20px; color:var(--txt);}
+
+  .bottomarea{width:100%; display:flex; flex-direction:column; align-items:center; gap:8px; padding-bottom:10px;}
+  .energyrow{display:flex; align-items:center; gap:14px;}
+  .energy{
+    display:flex; align-items:center; gap:10px; background:rgba(20,16,40,.9);
+    padding:8px 18px; border-radius:30px; border:1px solid rgba(242,201,107,.35); box-shadow:0 0 20px rgba(242,201,107,.12);
+  }
+  .energy .orb{width:26px; height:26px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff6d6,var(--gold) 55%,var(--gold2)); box-shadow:0 0 14px rgba(242,201,107,.7);}
+  .energy .val{font-size:22px; font-weight:700; color:var(--gold); min-width:56px; text-align:center;}
+  .energy.bump{animation:bump .3s;}
+  @keyframes bump{0%,100%{transform:scale(1);}45%{transform:scale(1.16);}}
+  .hand{
+    display:flex; justify-content:center; align-items:flex-end; min-height:210px; padding:0 10px; width:100%; max-width:1100px;
+  }
+  .card{
+    width:132px; height:186px; border-radius:14px; position:relative; flex:0 0 auto;
+    margin:0 -18px; cursor:pointer; padding:10px 9px 9px; display:flex; flex-direction:column; align-items:center;
+    background:linear-gradient(170deg,#2a2350,#171331);
+    border:2px solid rgba(255,255,255,.13); box-shadow:0 8px 20px rgba(0,0,0,.55);
+    transition:transform .16s cubic-bezier(.2,.8,.3,1), box-shadow .16s, border-color .16s;
+    text-align:center;
+  }
+  .card:hover{transform:translateY(-34px) scale(1.09); z-index:20; box-shadow:0 22px 40px rgba(0,0,0,.65); border-color:rgba(242,201,107,.6);}
+  .card.enter{animation:cardIn .34s cubic-bezier(.2,.9,.3,1.2);}
+  @keyframes cardIn{from{transform:translateY(70px) scale(.7) rotate(6deg); opacity:0;} to{transform:translateY(0) scale(1); opacity:1;}}
+  .card.unplayable{filter:grayscale(.75) brightness(.65); cursor:not-allowed;}
+  .card.unplayable:hover{transform:translateY(-10px) scale(1.02);}
+  .card.attack{border-color:rgba(229,72,77,.45); background:linear-gradient(170deg,#3a1f2e,#1c1122);}
+  .card.skill{border-color:rgba(91,140,255,.42); background:linear-gradient(170deg,#1d2650,#12132c);}
+  .card.power{border-color:rgba(160,107,255,.5); background:linear-gradient(170deg,#2c1f4e,#17122e);}
+  .card .cost{
+    position:absolute; top:-11px; left:-11px; width:34px; height:34px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff6d6,var(--gold) 55%,var(--gold2));
+    color:#231a04; font-weight:800; font-size:17px; display:flex; align-items:center; justify-content:center;
+    border:2px solid #fff2c9; box-shadow:0 3px 10px rgba(0,0,0,.6);
+  }
+  .card .cart{font-size:34px; margin-top:6px; filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));}
+  .card .cname2{font-size:12.5px; font-weight:700; letter-spacing:.6px; margin-top:6px; color:#fff; line-height:1.15;}
+  .card .ctext{font-size:10.5px; color:#c8c1ea; margin-top:6px; line-height:1.35;}
+  .card .rar{position:absolute; bottom:5px; right:8px; font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--dim);}
+  .card.rare .rar{color:var(--gold);}
+  .card.rare{border-color:rgba(242,201,107,.55); box-shadow:0 8px 20px rgba(0,0,0,.55), 0 0 18px rgba(242,201,107,.18);}
+  .endturn{
+    font-family:inherit; cursor:pointer; border:none; color:#1a1430; font-weight:800; letter-spacing:2px;
+    background:linear-gradient(180deg,#ffe6a8,var(--gold) 45%,var(--gold2));
+    padding:12px 26px; border-radius:12px; font-size:14px; text-transform:uppercase;
+    box-shadow:0 5px 0 #6b4c11, 0 10px 20px rgba(0,0,0,.45); transition:transform .12s, box-shadow .12s;
+  }
+  .endturn:hover{transform:translateY(-2px);}
+  .endturn:active{transform:translateY(3px); box-shadow:0 1px 0 #6b4c11;}
+  .endturn:disabled{opacity:.4; cursor:not-allowed;}
+
+  .floattext{
+    position:fixed; z-index:60; font-weight:800; font-size:30px; pointer-events:none;
+    text-shadow:0 2px 8px rgba(0,0,0,.9); animation:floatUp 1s ease-out forwards;
+  }
+  @keyframes floatUp{0%{transform:translate(-50%,0) scale(.6); opacity:0;} 20%{transform:translate(-50%,-14px) scale(1.25); opacity:1;} 100%{transform:translate(-50%,-78px) scale(1); opacity:0;}}
+  .banner{
+    position:fixed; top:42%; left:50%; transform:translate(-50%,-50%); z-index:70; pointer-events:none;
+    font-family:"Palatino Linotype",Georgia,serif; font-size:64px; letter-spacing:8px; font-weight:700;
+    text-transform:uppercase; animation:bannerIn 1.5s ease forwards;
+  }
+  @keyframes bannerIn{0%{opacity:0; transform:translate(-50%,-50%) scale(.6);} 18%{opacity:1; transform:translate(-50%,-50%) scale(1.05);} 75%{opacity:1; transform:translate(-50%,-50%) scale(1);} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.15);}}
+
+  /* ---------- REWARD ---------- */
+  .reward-head{text-align:center; margin-bottom:26px;}
+  .reward-head h2{font-size:34px; color:var(--gold); letter-spacing:4px;}
+  .reward-head p{color:var(--dim); margin-top:8px;}
+  .reward-cards{display:flex; gap:22px; flex-wrap:wrap; justify-content:center;}
+  .reward-cards .card{width:158px; height:222px; margin:0; cursor:pointer;}
+  .reward-cards .card:hover{transform:translateY(-14px) scale(1.05);}
+  .reward-cards .card .cart{font-size:44px;}
+  .reward-cards .card .cname2{font-size:14px;}
+  .reward-cards .card .ctext{font-size:11.5px;}
+  .reward-actions{display:flex; gap:16px; margin-top:32px; flex-wrap:wrap; justify-content:center;}
+
+  /* ---------- MODAL ---------- */
+  #modal{
+    position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center;
+    background:rgba(4,3,10,.82); backdrop-filter:blur(4px); padding:20px;
+  }
+  #modal.open{display:flex; animation:fade .2s;}
+  .modal-box{
+    background:linear-gradient(170deg,var(--panel),var(--bg2)); border:1px solid rgba(242,201,107,.25);
+    border-radius:18px; padding:26px 28px; max-width:760px; width:100%; max-height:86vh; overflow-y:auto;
+    box-shadow:var(--shadow);
+  }
+  .modal-box h2{color:var(--gold); letter-spacing:3px; margin-bottom:14px; font-size:24px;}
+  .modal-box p{line-height:1.75; color:#cfc7f0; font-size:14.5px; margin-bottom:10px;}
+  .modal-box ul{margin:8px 0 14px 20px; line-height:1.8; color:#cfc7f0; font-size:14px;}
+  .modal-box .key{background:rgba(255,255,255,.1); border-radius:5px; padding:1px 7px; font-family:monospace; color:var(--gold);}
+  .pile-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-top:8px;}
+  .mini{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:9px; padding:8px 10px; font-size:12px;}
+  .mini b{display:block; color:var(--txt); margin-bottom:3px; font-size:13px;}
+  .mini span{color:var(--dim);}
+  .mini .costc{color:var(--gold); font-weight:700;}
+  .modal-close{display:flex; justify-content:flex-end; margin-top:16px;}
+
+  .center{text-align:center;}
+  .big-score{font-size:64px; font-weight:800; color:var(--gold); font-family:"Palatino Linotype",Georgia,serif; text-shadow:0 0 30px rgba(242,201,107,.4);}
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:rgba(242,201,107,.25); border-radius:6px;}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<!-- TITLE -->
+<div class="screen active" id="screen-title">
+  <div class="title-wrap">
+    <div class="logo">ARCANA</div>
+    <div class="subtitle">Duels of the Fallen</div>
+    <p class="tagline">Eight champions stand between you and the Fallen Throne.<br>Build your deck, outwit their schemes, and claim the crown.</p>
+    <div class="title-btns">
+      <button class="btn" id="btn-new">New Run</button>
+      <button class="btn ghost" id="btn-how">How to Play</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAP -->
+<div class="screen" id="screen-map">
+  <div class="topbar">
+    <div class="stat">❤️ <b id="map-hp">70</b></div>
+    <div class="stat">🃏 <b id="map-deck">10</b></div>
+    <div class="stat">🏆 <b id="map-score">0</b></div>
+    <div class="spacer"></div>
+    <button class="btn ghost small" id="btn-viewdeck">Deck</button>
+    <button class="btn ghost small" id="btn-quit">Abandon</button>
+  </div>
+  <div class="map-scroll">
+    <div class="map-title">The Ascent — Choose Your Duel</div>
+    <div class="nodes" id="nodes"></div>
+  </div>
+</div>
+
+<!-- BATTLE -->
+<div class="screen" id="screen-battle">
+  <div class="topbar">
+    <div class="stat">🏆 <b id="b-score">0</b></div>
+    <div class="stat" id="b-level">Duel 1 / 8</div>
+    <div class="spacer"></div>
+    <button class="btn ghost small" id="btn-b-viewdeck">Deck</button>
+    <button class="btn ghost small" id="btn-flee">Flee</button>
+  </div>
+  <div class="battlefield">
+    <div class="arena">
+      <div class="pilecol">
+        <div class="pile" id="pile-draw"><b id="draw-count">0</b>Draw</div>
+        <div class="pile" id="pile-discard"><b id="discard-count">0</b>Discard</div>
+      </div>
+      <div class="combatant" id="player-side">
+        <div class="statusrow" id="player-status"></div>
+        <div class="avatar" id="player-avatar" style="border-color:rgba(78,203,113,.5)">🧙</div>
+        <div class="cname">You</div>
+        <div class="hpbar"><div class="hpfill" id="player-hpfill"></div><div class="hptext" id="player-hptext"></div></div>
+      </div>
+      <div class="combatant" id="enemy-side">
+        <div class="intent" id="enemy-intent"><span>…</span></div>
+        <div class="statusrow" id="enemy-status"></div>
+        <div class="avatar" id="enemy-avatar">🟢</div>
+        <div class="cname" id="enemy-name">Enemy</div>
+        <div class="hpbar"><div class="hpfill enemy" id="enemy-hpfill"></div><div class="hptext" id="enemy-hptext"></div></div>
+      </div>
+      <div class="pilecol">
+        <div class="pile" id="pile-exhaust"><b id="exhaust-count">0</b>Exhaust</div>
+        <div class="pile" id="pile-turn"><b id="turn-count">1</b>Turn</div>
+      </div>
+    </div>
+    <div class="bottomarea">
+      <div class="energyrow">
+        <div class="energy" id="energy-box"><div class="orb"></div><div class="val" id="energy-val">3 / 3</div></div>
+        <button class="endturn" id="btn-endturn">End Turn ⏎</button>
+      </div>
+      <div class="hand" id="hand"></div>
+    </div>
+  </div>
+</div>
+
+<!-- REWARD -->
+<div class="screen" id="screen-reward">
+  <div class="reward-head">
+    <h2 id="reward-title">Victory!</h2>
+    <p id="reward-sub">Claim a new card to strengthen your deck.</p>
+  </div>
+  <div class="reward-cards" id="reward-cards"></div>
+  <div class="reward-actions">
+    <button class="btn ghost" id="btn-skip">Skip &amp; Rest (+15% HP)</button>
+    <button class="btn ghost" id="btn-reward-deck">View Deck</button>
+  </div>
+</div>
+
+<!-- END -->
+<div class="screen" id="screen-end">
+  <div class="center">
+    <div class="logo" id="end-title" style="font-size:60px;">VICTORY</div>
+    <p class="subtitle" id="end-sub" style="margin-top:10px;"></p>
+    <div style="margin:34px 0;">
+      <div class="stat" style="justify-content:center; margin-bottom:10px;">Final Score</div>
+      <div class="big-score" id="end-score">0</div>
+    </div>
+    <div class="title-btns">
+      <button class="btn" id="btn-again">Play Again</button>
+      <button class="btn ghost" id="btn-title">Title Screen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   ARCANA — Duels of the Fallen
+   A self-contained card battler with deckbuilding.
+   ============================================================ */
+
+/* ---------- tiny helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function rnd(n){ return Math.floor(Math.random()*n); }
+function pick(a){ return a[rnd(a.length)]; }
+function shuffle(a){
+  for(var i=a.length-1;i>0;i--){ var j=rnd(i+1); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+
+/* ---------- starfield background ---------- */
+(function starfield(){
+  var c=$("stars"); if(!c) return;
+  var ctx=c.getContext("2d");
+  var stars=[], w=0, h=0;
+  function resize(){
+    w=c.width=window.innerWidth; h=c.height=window.innerHeight;
+    stars=[];
+    var n=Math.floor((w*h)/16000);
+    for(var i=0;i<n;i++){
+      stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.4+.3,a:Math.random(),s:Math.random()*.02+.004});
+    }
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  function loop(){
+    ctx.clearRect(0,0,w,h);
+    for(var i=0;i<stars.length;i++){
+      var s=stars[i]; s.a+=s.s; if(s.a>1||s.a<0) s.s*=-1;
+      ctx.globalAlpha=Math.max(.05,Math.abs(s.a));
+      ctx.fillStyle= i%7===0 ? "#f2c96b" : "#cfd6ff";
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ---------- AUDIO (lazy, guarded) ---------- */
+var actx=null;
+function audioCtx(){
+  if(actx) return actx;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return null;
+    actx=new AC();
+  }catch(e){ actx=null; }
+  return actx;
+}
+function tone(ctx, freq, dur, type, vol, slideTo){
+  try{
+    var o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type||"sine";
+    o.frequency.setValueAtTime(freq, ctx.currentTime);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(1,slideTo), ctx.currentTime+dur);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(vol||0.14, ctx.currentTime+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime+dur+0.02);
+  }catch(e){}
+}
+function playSfx(name){
+  var ctx=audioCtx(); if(!ctx) return;
+  if(ctx.state!=="running"){ return; }
+  switch(name){
+    case "click": tone(ctx,520,0.06,"triangle",0.08); break;
+    case "draw": tone(ctx,700,0.07,"sine",0.07,900); break;
+    case "play": tone(ctx,420,0.1,"triangle",0.1,620); break;
+    case "hit": tone(ctx,190,0.14,"sawtooth",0.12,90); break;
+    case "block": tone(ctx,300,0.12,"square",0.07,520); break;
+    case "heal": tone(ctx,600,0.18,"sine",0.09,950); break;
+    case "buff": tone(ctx,440,0.18,"triangle",0.09,880); break;
+    case "poison": tone(ctx,260,0.16,"sine",0.08,180); break;
+    case "win": [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){ var c=audioCtx(); if(c&&c.state==="running") tone(c,f,0.22,"triangle",0.11); }, i*110); }); break;
+    case "lose": [400,330,262,196].forEach(function(f,i){ setTimeout(function(){ var c=audioCtx(); if(c&&c.state==="running") tone(c,f,0.3,"sawtooth",0.1); }, i*150); }); break;
+    case "energy": tone(ctx,880,0.09,"triangle",0.09,1200); break;
+  }
+}
+function sfx(name){
+  var ctx=audioCtx();
+  if(!ctx){ return; }
+  if(ctx.state!=="running"){
+    ctx.resume().then(function(){ playSfx(name); }).catch(function(){});
+    return;
+  }
+  playSfx(name);
+}
+
+/* ============================================================
+   CARD LIBRARY
+   ============================================================ */
+var uidSeq=0;
+function mk(key){
+  var c=CARDS[key];
+  return { uid: ++uidSeq, key:key, def:c };
+}
+
+var CARDS={
+  /* --- basic --- */
+  strike:{name:"Strike",cost:1,type:"attack",rarity:"basic",art:"⚔️",dmg:6,text:"Deal 6 damage.",
+    play:function(){ hit(B.player,B.enemy,6); }},
+  defend:{name:"Defend",cost:1,type:"skill",rarity:"basic",art:"🛡️",block:5,text:"Gain 5 Block.",
+    play:function(){ gainBlock(B.player,5); }},
+
+  /* --- common --- */
+  quick_jab:{name:"Quick Jab",cost:0,type:"attack",rarity:"common",art:"👊",dmg:3,text:"Deal 3 damage.",
+    play:function(){ hit(B.player,B.enemy,3); }},
+  slash:{name:"Slash",cost:1,type:"attack",rarity:"common",art:"🗡️",dmg:8,text:"Deal 8 damage.",
+    play:function(){ hit(B.player,B.enemy,8); }},
+  guard:{name:"Guard",cost:1,type:"skill",rarity:"common",art:"🛡️",block:8,text:"Gain 8 Block.",
+    play:function(){ gainBlock(B.player,8); }},
+  meditate:{name:"Meditate",cost:1,type:"skill",rarity:"common",art:"🧘",text:"Draw 2 cards.",
+    play:function(){ drawCards(2); }},
+  venom:{name:"Venom",cost:1,type:"skill",rarity:"common",art:"🧪",text:"Apply 4 Poison.",
+    play:function(){ applyStatus(B.enemy,"poison",4); }},
+  mend:{name:"Mend",cost:1,type:"skill",rarity:"common",art:"💚",text:"Heal 6 HP.",
+    play:function(){ heal(B.player,6); }},
+  cleave:{name:"Cleave",cost:2,type:"attack",rarity:"common",art:"🪓",dmg:6,hits:2,text:"Deal 6 damage twice.",
+    play:function(){ hit(B.player,B.enemy,6); hit(B.player,B.enemy,6); }},
+  focus:{name:"Focus",cost:1,type:"power",rarity:"common",art:"🔮",text:"Gain 2 Strength.",
+    play:function(){ applyStatus(B.player,"strength",2); }},
+  thornmail:{name:"Thornmail",cost:1,type:"power",rarity:"common",art:"🌵",text:"Gain 3 Thorns.",
+    play:function(){ applyStatus(B.player,"thorns",3); }},
+  berserk:{name:"Berserk",cost:1,type:"skill",rarity:"common",art:"😤",text:"Gain 3 Strength. Lose 3 HP.",
+    play:function(){ applyStatus(B.player,"strength",3); directDamage(B.player,3); }},
+  shield_bash:{name:"Shield Bash",cost:1,type:"attack",rarity:"common",art:"💥",text:"Deal damage equal to your Block.",
+    play:function(){ var d=B.player.block; if(d>0) hitRaw(B.player,B.enemy,d); else floatTextOn($("enemy-avatar"),"0","#9a94c0"); }},
+  recharge:{name:"Recharge",cost:0,type:"skill",rarity:"common",art:"⚡",exhaust:true,text:"Gain 1 Energy. Draw 1. Exhaust.",
+    play:function(){ gainEnergy(1); drawCards(1); }},
+
+  /* --- rare --- */
+  heavy_blow:{name:"Heavy Blow",cost:2,type:"attack",rarity:"rare",art:"🔨",dmg:14,text:"Deal 14 damage.",
+    play:function(){ hit(B.player,B.enemy,14); }},
+  iron_wall:{name:"Iron Wall",cost:2,type:"skill",rarity:"rare",art:"🧱",block:14,text:"Gain 14 Block.",
+    play:function(){ gainBlock(B.player,14); }},
+  whirlwind:{name:"Whirlwind",cost:2,type:"attack",rarity:"rare",art:"🌀",dmg:5,hits:3,text:"Deal 5 damage three times.",
+    play:function(){ hit(B.player,B.enemy,5); hit(B.player,B.enemy,5); hit(B.player,B.enemy,5); }},
+  execute:{name:"Execute",cost:2,type:"attack",rarity:"rare",art:"☠️",text:"Deal 16 damage. Deal 28 if the foe is below half HP.",
+    play:function(){ var d=(B.enemy.hp <= B.enemy.maxHp/2)?28:16; hit(B.player,B.enemy,d); }},
+  drain:{name:"Life Drain",cost:2,type:"attack",rarity:"rare",art:"🩸",dmg:8,text:"Deal 8 damage. Heal 8 HP.",
+    play:function(){ hit(B.player,B.enemy,8); heal(B.player,8); }},
+  fortress:{name:"Fortress",cost:3,type:"skill",rarity:"rare",art:"🏰",block:22,text:"Gain 22 Block.",
+    play:function(){ gainBlock(B.player,22); }},
+  titan:{name:"Titan's Fist",cost:3,type:"attack",rarity:"rare",art:"✊",dmg:22,text:"Deal 22 damage.",
+    play:function(){ hit(B.player,B.enemy,22); }},
+  toxic_cloud:{name:"Toxic Cloud",cost:2,type:"skill",rarity:"rare",art:"☁️",text:"Apply 8 Poison.",
+    play:function(){ applyStatus(B.enemy,"poison",8); }},
+  regeneration:{name:"Regeneration",cost:1,type:"power",rarity:"rare",art:"🌿",text:"Gain 3 Regen (heal each turn).",
+    play:function(){ applyStatus(B.player,"regen",3); }},
+  adrenaline:{name:"Adrenaline",cost:0,type:"skill",rarity:"rare",art:"💉",exhaust:true,text:"Gain 2 Energy. Exhaust.",
+    play:function(){ gainEnergy(2); }},
+  bloodlust:{name:"Bloodlust",cost:1,type:"power",rarity:"rare",art:"🩸",text:"Gain 3 Strength. Heal 5 HP.",
+    play:function(){ applyStatus(B.player,"strength",3); heal(B.player,5); }},
+  sunder:{name:"Sunder",cost:2,type:"attack",rarity:"rare",art:"🌩️",dmg:18,text:"Deal 18 damage.",
+    play:function(){ hit(B.player,B.enemy,18); }},
+  cripple:{name:"Cripple",cost:1,type:"skill",rarity:"rare",art:"🕸️",text:"Apply 2 Weak and 2 Vulnerable.",
+    play:function(){ applyStatus(B.enemy,"weak",2); applyStatus(B.enemy,"vulnerable",2); }}
+};
+
+var REWARD_POOL=(function(){
+  var out=[];
+  for(var k in CARDS){
+    if(!Object.prototype.hasOwnProperty.call(CARDS,k)) continue;
+    var c=CARDS[k];
+    if(c.rarity==="basic") continue;
+    out.push(k);
+  }
+  return out;
+})();
+
+/* ============================================================
+   ENEMIES
+   ============================================================ */
+var ENEMIES=[
+  { name:"Moss Slime", art:"🟢", hp:34, color:"#4fbf6f",
+    tagline:"A wobbling ball of acidic goo.",
+    moves:[
+      {kind:"attack",dmg:7,name:"Tackle",text:"Deal 7 damage."},
+      {kind:"attack",dmg:5,name:"Spit",text:"Deal 5 damage."},
+      {kind:"block",block:8,name:"Harden",text:"Gain 8 Block."}
+    ]},
+  { name:"Goblin Scrapper", art:"👺", hp:46, color:"#7fbf4f",
+    tagline:"Small, mean, and armed with a rusty blade.",
+    moves:[
+      {kind:"attack",dmg:9,name:"Stab",text:"Deal 9 damage."},
+      {kind:"attack",dmg:5,hits:2,name:"Flurry",text:"Deal 5 damage twice."},
+      {kind:"buff",name:"Frenzy",text:"Gain 3 Strength.",buff:{strength:3}}
+    ]},
+  { name:"Dire Wolf", art:"🐺", hp:58, color:"#8a8fa8",
+    tagline:"It hunts in the dark and never tires.",
+    moves:[
+      {kind:"attack",dmg:11,name:"Bite",text:"Deal 11 damage."},
+      {kind:"debuff",name:"Howl",text:"Apply 2 Weak.",debuff:{weak:2}},
+      {kind:"attack",dmg:6,hits:2,name:"Claw",text:"Deal 6 damage twice."}
+    ]},
+  { name:"Bandit Chief", art:"🥷", hp:72, color:"#b0703f",
+    tagline:"He collects blades — and the hands that held them.",
+    moves:[
+      {kind:"attack",dmg:13,name:"Cleave",text:"Deal 13 damage."},
+      {kind:"block",block:12,name:"Parry",text:"Gain 12 Block."},
+      {kind:"attack",dmg:8,name:"Backstab",text:"Deal 8 damage and apply 2 Vulnerable.",debuff:{vulnerable:2}},
+      {kind:"buff",name:"Sharpen",text:"Gain 2 Strength.",buff:{strength:2}}
+    ]},
+  { name:"Stone Golem", art:"🗿", hp:96, color:"#9a9a9a",
+    tagline:"Ancient stone, slow to wake and slow to fall.",
+    moves:[
+      {kind:"block",block:16,name:"Fortify",text:"Gain 16 Block."},
+      {kind:"attack",dmg:16,name:"Crush",text:"Deal 16 damage."},
+      {kind:"attack",dmg:9,hits:2,name:"Pound",text:"Deal 9 damage twice."},
+      {kind:"buff",name:"Awaken",text:"Gain 4 Strength.",buff:{strength:4}}
+    ]},
+  { name:"Plague Sorcerer", art:"🧙‍♂️", hp:88, color:"#7fbf8f",
+    tagline:"His whispers rot the marrow.",
+    moves:[
+      {kind:"debuff",name:"Hex",text:"Apply 4 Poison and 2 Weak.",debuff:{poison:4,weak:2}},
+      {kind:"attack",dmg:10,name:"Bolt",text:"Deal 10 damage."},
+      {kind:"debuff",name:"Curse",text:"Apply 3 Vulnerable.",debuff:{vulnerable:3}},
+      {kind:"attack",dmg:6,hits:3,name:"Sparks",text:"Deal 6 damage three times."}
+    ]},
+  { name:"Shadow Assassin", art:"🦹", hp:110, color:"#6a4fa0",
+    tagline:"You will not hear the second strike.",
+    moves:[
+      {kind:"attack",dmg:18,name:"Ambush",text:"Deal 18 damage."},
+      {kind:"attack",dmg:7,hits:3,name:"Fan of Knives",text:"Deal 7 damage three times."},
+      {kind:"block",block:14,name:"Vanish",text:"Gain 14 Block and 3 Strength.",buff:{strength:3}},
+      {kind:"debuff",name:"Smoke",text:"Apply 3 Weak.",debuff:{weak:3}}
+    ]},
+  { name:"The Fallen King", art:"👑", hp:160, color:"#c0392b",
+    tagline:"Last of the crowned. First of the damned.",
+    boss:true,
+    moves:[
+      {kind:"attack",dmg:20,name:"Royal Cleave",text:"Deal 20 damage."},
+      {kind:"attack",dmg:9,hits:3,name:"Crown of Blades",text:"Deal 9 damage three times."},
+      {kind:"buff",name:"Coronation",text:"Gain 5 Strength and 15 Block.",buff:{strength:5},block:15},
+      {kind:"debuff",name:"Decree",text:"Apply 4 Vulnerable and 3 Weak.",debuff:{vulnerable:4,weak:3}},
+      {kind:"attack",dmg:14,name:"Drain Life",text:"Deal 14 damage and heal 14 HP.",lifesteal:true}
+    ]}
+];
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+var B=null;              // battle state
+var run=null;            // run state
+var screenName="title";
+var modalOpen=false;
+
+function newRun(){
+  var deck=[];
+  for(var i=0;i<6;i++) deck.push(mk("strike"));
+  for(var j=0;j<4;j++) deck.push(mk("defend"));
+  run={
+    hp:70, maxHp:70,
+    deck:deck,
+    level:0,          // index of next duel
+    score:0,
+    defeated:0,
+    won:false
+  };
+}
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+function showScreen(name){
+  screenName=name;
+  var ids=["screen-title","screen-map","screen-battle","screen-reward","screen-end"];
+  for(var i=0;i<ids.length;i++){
+    var e=$(ids[i]);
+    if(e) e.classList.toggle("active", ids[i]==="screen-"+name);
+  }
+}
+
+/* ============================================================
+   COMBAT HELPERS
+   ============================================================ */
+function makeCombatant(cfg){
+  return {
+    name:cfg.name, art:cfg.art, color:cfg.color,
+    hp:cfg.hp, maxHp:cfg.hp, block:0,
+    strength:0, weak:0, vulnerable:0, poison:0, thorns:0, regen:0,
+    isEnemy:!!cfg.isEnemy, def:cfg.def||null, moveIndex:0
+  };
+}
+
+function playerAtk(base){
+  var d=base+(B.player.strength||0);
+  if(B.player.weak>0) d=Math.floor(d*0.75);
+  return Math.max(0,d);
+}
+function computeDamage(atk,def,base){
+  var d=base+(atk.strength||0);
+  if(atk.weak>0) d=Math.floor(d*0.75);
+  if(def.vulnerable>0) d=Math.floor(d*1.5);
+  return Math.max(0,d);
+}
+
+function hit(atk,def,base){
+  var d=computeDamage(atk,def,base);
+  hitRaw(atk,def,d);
+}
+function hitRaw(atk,def,dmg){
+  if(dmg<=0){ floatTextOn(def.isEnemy?$("enemy-avatar"):$("player-avatar"),"Blocked","#8fb8ff"); return; }
+  var remaining=dmg;
+  if(def.block>0){
+    var absorbed=Math.min(def.block,remaining);
+    def.block-=absorbed; remaining-=absorbed;
+    if(absorbed>0) floatTextOn(def.isEnemy?$("enemy-avatar"):$("player-avatar"),"-"+absorbed+" 🛡","#8fb8ff");
+  }
+  if(remaining>0){
+    def.hp=Math.max(0,def.hp-remaining);
+    floatTextOn(def.isEnemy?$("enemy-avatar"):$("player-avatar"),"-"+remaining, def.isEnemy?"#ff6b6b":"#ff6b6b");
+    shakeAvatar(def.isEnemy?$("enemy-avatar"):$("player-avatar"));
+    sfx("hit");
+    if(atk===B.player) run.score+=remaining;
+  } else {
+    sfx("block");
+  }
+  if(def.thorns>0 && atk && atk.hp>0 && atk!==def){
+    directDamage(atk, def.thorns);
+    floatTextOn(atk.isEnemy?$("enemy-avatar"):$("player-avatar"),"-"+def.thorns+" 🌵","#8fd0ff");
+  }
+  renderBattle();
+}
+function directDamage(who,amount){
+  who.hp=Math.max(0,who.hp-amount);
+  renderBattle();
+}
+function gainBlock(who,amount){
+  who.block+=amount;
+  floatTextOn(who.isEnemy?$("enemy-avatar"):$("player-avatar"),"+"+amount+" 🛡","#8fb8ff");
+  sfx("block");
+  renderBattle();
+}
+function heal(who,amount){
+  var before=who.hp;
+  who.hp=Math.min(who.maxHp,who.hp+amount);
+  var gained=who.hp-before;
+  if(gained>0){ floatTextOn(who.isEnemy?$("enemy-avatar"):$("player-avatar"),"+"+gained,"#4ecb71"); sfx("heal"); }
+  renderBattle();
+}
+function applyStatus(who,key,amount){
+  who[key]=(who[key]||0)+amount;
+  var labels={strength:"STR",weak:"WEAK",vulnerable:"VULN",poison:"POISON",thorns:"THORNS",regen:"REGEN"};
+  var col={strength:"#ff9a4d",weak:"#c39bff",vulnerable:"#ff7ba8",poison:"#8ee65f",thorns:"#8fd0ff",regen:"#7bf0b6"};
+  floatTextOn(who.isEnemy?$("enemy-avatar"):$("player-avatar"),"+"+amount+" "+(labels[key]||key), col[key]||"#fff");
+  sfx(key==="poison"?"poison":"buff");
+  renderBattle();
+}
+function gainEnergy(n){
+  B.player.energy=Math.min(B.player.maxEnergy+2, B.player.energy+n);
+  var eb=$("energy-box");
+  if(eb){ eb.classList.remove("bump"); void eb.offsetWidth; eb.classList.add("bump"); }
+  sfx("energy");
+  renderBattle();
+}
+
+/* ---------- floating feedback ---------- */
+function floatTextOn(el,text,color){
+  if(!el) return;
+  var r=el.getBoundingClientRect();
+  var d=document.createElement("div");
+  d.className="floattext";
+  d.textContent=text;
+  d.style.color=color||"#fff";
+  d.style.left=(r.left+r.width/2)+"px";
+  d.style.top=(r.top+r.height/2)+"px";
+  document.body.appendChild(d);
+  setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 1000);
+}
+function shakeAvatar(el){
+  if(!el) return;
+  el.classList.remove("hurt"); void el.offsetWidth; el.classList.add("hurt");
+}
+function showBanner(text,color){
+  var d=document.createElement("div");
+  d.className="banner"; d.textContent=text; d.style.color=color||"#f2c96b";
+  d.style.textShadow="0 0 30px "+(color||"#f2c96b");
+  document.body.appendChild(d);
+  setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 1500);
+}
+
+/* ============================================================
+   DECK / PILES
+   ============================================================ */
+function buildDrawPile(){
+  B.drawPile=shuffle(run.deck.map(function(c){ return {uid:c.uid,key:c.key,def:CARDS[c.key]}; }));
+  B.discardPile=[];
+  B.exhaustPile=[];
+  B.hand=[];
+}
+function drawCards(n){
+  for(var i=0;i<n;i++){
+    if(B.drawPile.length===0){
+      if(B.discardPile.length===0) break;
+      B.drawPile=shuffle(B.discardPile);
+      B.discardPile=[];
+    }
+    var c=B.drawPile.pop();
+    B.hand.push(c);
+    sfx("draw");
+  }
+  renderBattle();
+}
+function discardHand(){
+  while(B.hand.length){
+    var c=B.hand.pop();
+    B.discardPile.push(c);
+  }
+}
+
+/* ============================================================
+   BATTLE SETUP
+   ============================================================ */
+function startBattle(){
+  var def=ENEMIES[run.level];
+  B={
+    player:makeCombatant({name:"You",art:"🧙",color:"#4ecb71",hp:run.hp}),
+    enemy:makeCombatant({name:def.name,art:def.art,color:def.color,hp:def.hp,isEnemy:true,def:def}),
+    hand:[], drawPile:[], discardPile:[], exhaustPile:[],
+    turn:"player", turnCount:1, busy:false, over:false, result:null,
+    seen:{}, enemyIntent:null
+  };
+  B.player.maxHp=run.maxHp;
+  B.player.maxEnergy=3;
+  B.player.energy=3;
+  buildDrawPile();
+  chooseEnemyMove();
+  showScreen("battle");
+  updateBattleTopbar();
+  renderBattle();
+  startPlayerTurn();
+}
+
+function updateBattleTopbar(){
+  $("b-score").textContent=run.score;
+  $("b-level").textContent="Duel "+(run.level+1)+" / "+ENEMIES.length;
+}
+
+function chooseEnemyMove(){
+  var e=B.enemy;
+  var moves=e.def.moves;
+  var m=moves[e.moveIndex % moves.length];
+  e.moveIndex++;
+  B.enemyIntent=m;
+}
+
+/* ============================================================
+   TURN FLOW
+   ============================================================ */
+function startTurnEffects(who){
+  if(who.poison>0){
+    var p=who.poison;
+    directDamage(who,p);
+    floatTextOn(who.isEnemy?$("enemy-avatar"):$("player-avatar"),"-"+p+" ☠","#8ee65f");
+    sfx("poison");
+    who.poison=Math.max(0,who.poison-1);
+  }
+  if(who.hp<=0) return;
+  if(who.regen>0){
+    heal(who,who.regen);
+  }
+}
+function endTurnEffects(who){
+  if(who.weak>0) who.weak--;
+  if(who.vulnerable>0) who.vulnerable--;
+}
+
+function startPlayerTurn(){
+  B.turn="player";
+  B.player.block=0;
+  B.player.energy=B.player.maxEnergy;
+  startTurnEffects(B.player);
+  if(B.player.hp<=0){ resolveBattleEnd(); return; }
+  drawCards(5);
+  renderBattle();
+  $("btn-endturn").disabled=false;
+}
+
+function endPlayerTurn(){
+  if(!B || B.busy || B.over || B.turn!=="player") return;
+  B.busy=true;
+  $("btn-endturn").disabled=true;
+  discardHand();
+  renderBattle();
+  endTurnEffects(B.player);
+  B.turn="enemy";
+  renderBattle();
+  var battle=B;
+  setTimeout(function(){ if(B!==battle) return; enemyTurn(); }, 420);
+}
+
+function enemyTurn(){
+  if(!B || B.over){ B.busy=false; return; }
+  var battle=B;
+  B.enemy.block=0;
+  startTurnEffects(B.enemy);
+  renderBattle();
+  if(B.enemy.hp<=0){ resolveBattleEnd(); return; }
+
+  setTimeout(function(){
+    if(B!==battle || B.over) return;
+    var m=B.enemyIntent;
+    if(!m){ B.busy=false; return; }
+    var ea=$("enemy-avatar");
+    if(ea){ ea.classList.remove("lunge"); void ea.offsetWidth; ea.classList.add("lunge"); }
+
+    setTimeout(function(){
+      if(B!==battle || B.over) return;
+      executeEnemyMove(m);
+      renderBattle();
+      if(checkDeaths()) return;
+      endTurnEffects(B.enemy);
+      chooseEnemyMove();
+      B.turnCount++;
+      B.turn="player";
+      B.busy=false;
+      startPlayerTurn();
+    }, 320);
+  }, 260);
+}
+
+function executeEnemyMove(m){
+  var e=B.enemy, p=B.player;
+  if(m.kind==="attack"){
+    var hits=m.hits||1;
+    for(var i=0;i<hits;i++){
+      if(p.hp<=0) break;
+      hit(e,p,m.dmg);
+    }
+  } else if(m.kind==="block"){
+    gainBlock(e, m.block||0);
+    if(m.buff){ for(var kb in m.buff){ if(Object.prototype.hasOwnProperty.call(m.buff,kb)) applyStatus(e,kb,m.buff[kb]); } }
+  } else if(m.kind==="buff"){
+    if(m.block) gainBlock(e,m.block);
+    if(m.buff){ for(var k in m.buff){ if(Object.prototype.hasOwnProperty.call(m.buff,k)) applyStatus(e,k,m.buff[k]); } }
+  } else if(m.kind==="debuff"){
+    if(m.debuff){ for(var k2 in m.debuff){ if(Object.prototype.hasOwnProperty.call(m.debuff,k2)) applyStatus(p,k2,m.debuff[k2]); } }
+  }
+  if(m.kind==="attack" && m.debuff){
+    for(var k3 in m.debuff){ if(Object.prototype.hasOwnProperty.call(m.debuff,k3)) applyStatus(p,k3,m.debuff[k3]); }
+  }
+  if(m.lifesteal){
+    heal(e, 14);
+  }
+}
+
+/* ============================================================
+   PLAY CARD
+   ============================================================ */
+function canPlay(inst){
+  if(!B || B.busy || B.over || B.turn!=="player") return false;
+  return B.player.energy >= CARDS[inst.key].cost;
+}
+function playCardByUid(uid){
+  if(!B || B.busy || B.over || B.turn!=="player") return;
+  var idx=-1;
+  for(var i=0;i<B.hand.length;i++){ if(B.hand[i].uid===uid){ idx=i; break; } }
+  if(idx<0) return;
+  var inst=B.hand[idx];
+  var def=CARDS[inst.key];
+  if(B.player.energy < def.cost){
+    var eb=$("energy-box");
+    if(eb){ eb.classList.remove("bump"); void eb.offsetWidth; eb.classList.add("bump"); }
+    floatTextOn($("energy-box"),"No Energy","#e5484d");
+    return;
+  }
+  B.busy=true;
+  $("btn-endturn").disabled=true;
+  B.player.energy-=def.cost;
+  B.hand.splice(idx,1);
+  sfx("play");
+  var pa=$("player-avatar");
+  if(def.type==="attack" && pa){ pa.classList.remove("lunge"); void pa.offsetWidth; pa.classList.add("lunge"); }
+
+  def.play();
+  renderBattle();
+
+  if(def.exhaust){ B.exhaustPile.push(inst); }
+  else { B.discardPile.push(inst); }
+
+  var battle=B;
+  setTimeout(function(){
+    if(B!==battle) return;
+    if(checkDeaths()) return;
+    B.busy=false;
+    renderBattle();
+    if(B.turn==="player" && !B.over) $("btn-endturn").disabled=false;
+  }, 260);
+}
+
+/* ============================================================
+   DEATH / END OF BATTLE
+   ============================================================ */
+function checkDeaths(){
+  if(!B || B.over) return true;
+  if(B.enemy.hp<=0 || B.player.hp<=0){
+    resolveBattleEnd();
+    return true;
+  }
+  return false;
+}
+function resolveBattleEnd(){
+  if(!B || B.over) return;
+  var battle=B, runRef=run;
+  B.over=true;
+  B.busy=true;
+  $("btn-endturn").disabled=true;
+
+  if(B.enemy.hp<=0){
+    B.result="win";
+    run.score+=100*(run.level+1);
+    showBanner("Victory","#f2c96b");
+    sfx("win");
+    renderBattle();
+    setTimeout(function(){
+      if(B!==battle || run!==runRef || B.result!=="win") return;
+      if(B.enemy.hp<=0 && B.player.hp>0){
+        var ea=$("enemy-avatar");
+        if(ea){ ea.style.transition="transform .6s, opacity .6s"; ea.style.transform="scale(1.4) rotate(20deg)"; ea.style.opacity="0"; }
+      }
+    },120);
+    setTimeout(function(){
+      if(B!==battle || run!==runRef || B.result!=="win") return;
+      run.hp=B.player.hp;
+      onBattleWon();
+    }, 1250);
+  } else {
+    B.result="lose";
+    showBanner("Defeat","#e5484d");
+    sfx("lose");
+    setTimeout(function(){
+      if(B!==battle || run!==runRef || B.result!=="lose") return;
+      gameOver(false);
+    }, 1400);
+  }
+}
+
+function onBattleWon(){
+  run.hp=B.player.hp;
+  run.defeated++;
+  // small auto-heal between duels
+  run.hp=Math.min(run.maxHp, run.hp + Math.round(run.maxHp*0.12));
+  if(run.level >= ENEMIES.length-1){
+    run.won=true;
+    gameOver(true);
+    return;
+  }
+  showReward();
+}
+
+/* ============================================================
+   REWARD (deckbuilding)
+   ============================================================ */
+function showReward(){
+  run.level++;
+  var pool=shuffle(REWARD_POOL.slice());
+  var choices=[];
+  // bias toward rare slightly less often
+  while(choices.length<3 && pool.length){
+    var key=pool.pop();
+    var def=CARDS[key];
+    var roll=Math.random();
+    if(def.rarity==="rare" && roll<0.5) continue;
+    if(choices.indexOf(key)>=0) continue;
+    choices.push(key);
+  }
+  while(choices.length<3){
+    var k2=pick(REWARD_POOL);
+    if(choices.indexOf(k2)<0) choices.push(k2);
+  }
+  $("reward-title").textContent="Duel Won!";
+  $("reward-sub").textContent="Choose a card to add to your deck. (Duel "+(run.level+1)+" of "+ENEMIES.length+")";
+  var wrap=$("reward-cards");
+  wrap.innerHTML="";
+  choices.forEach(function(key){
+    var c=CARDS[key];
+    var el=makeCardEl({uid:-1,key:key,def:c}, true);
+    el.addEventListener("click", function(){
+      run.deck.push(mk(key));
+      sfx("buff");
+      proceedAfterReward();
+    });
+    wrap.appendChild(el);
+  });
+  showScreen("reward");
+}
+function proceedAfterReward(){
+  showScreen("map");
+  renderMap();
+}
+
+/* ============================================================
+   MAP RENDERING
+   ============================================================ */
+function renderMap(){
+  $("map-hp").textContent=run.hp;
+  $("map-deck").textContent=run.deck.length;
+  $("map-score").textContent=run.score;
+  var wrap=$("nodes");
+  wrap.innerHTML="";
+  for(var i=0;i<ENEMIES.length;i++){
+    var e=ENEMIES[i];
+    var done=i<run.level;
+    var avail=i===run.level;
+    var node=document.createElement("div");
+    node.className="node "+(done?"done":(avail?"avail":"locked"));
+    var badge=done?'<span class="badge done">Cleared</span>'
+      :(avail?'<span class="badge avail">Challenge</span>'
+      :'<span class="badge locked">Locked</span>');
+    node.innerHTML='<div class="art">'+e.art+'</div>'+
+      '<div class="info"><h3>'+(e.boss?"👑 ":"")+e.name+'</h3>'+
+      '<p>'+(e.tagline||"")+' • '+e.hp+' HP</p></div>'+badge;
+    if(avail){
+      (function(idx){
+        node.addEventListener("click", function(){ sfx("click"); beginDuel(idx); });
+      })(i);
+    }
+    wrap.appendChild(node);
+    if(i<ENEMIES.length-1){
+      var conn=document.createElement("div");
+      conn.className="connector"+(done?" done":"");
+      wrap.appendChild(conn);
+    }
+  }
+}
+function beginDuel(idx){
+  run.level=idx;
+  startBattle();
+}
+
+/* ============================================================
+   RENDER BATTLE
+   ============================================================ */
+function statusHTML(who){
+  var out="";
+  if(who.strength>0) out+='<span class="status st-str">STR +'+who.strength+'</span>';
+  if(who.weak>0) out+='<span class="status st-weak">WEAK '+who.weak+'</span>';
+  if(who.vulnerable>0) out+='<span class="status st-vuln">VULN '+who.vulnerable+'</span>';
+  if(who.poison>0) out+='<span class="status st-poison">POISON '+who.poison+'</span>';
+  if(who.thorns>0) out+='<span class="status st-thorns">THORNS '+who.thorns+'</span>';
+  if(who.regen>0) out+='<span class="status st-regen">REGEN '+who.regen+'</span>';
+  return out;
+}
+
+function renderBattle(){
+  if(!B) return;
+  var p=B.player, e=B.enemy;
+
+  // hp bars
+  var pf=$("player-hpfill");
+  pf.style.width=(p.hp/p.maxHp*100)+"%";
+  $("player-hptext").textContent=p.hp+" / "+p.maxHp;
+  var ef=$("enemy-hpfill");
+  ef.style.width=(e.hp/e.maxHp*100)+"%";
+  $("enemy-hptext").textContent=e.hp+" / "+e.maxHp;
+
+  // names/art (must run before block badges, since textContent clears children)
+  $("enemy-name").textContent=e.name;
+  var ea=$("enemy-avatar");
+  if(ea){
+    if(!B.over){
+      ea.textContent=e.art;
+      ea.style.transform="";
+      ea.style.opacity="";
+      ea.style.transition="";
+    }
+    ea.style.borderColor=e.color+"88";
+  }
+
+  // block badges
+  setBlock($("player-avatar"), p.block);
+  setBlock($("enemy-avatar"), e.block);
+
+  // statuses
+  $("player-status").innerHTML=statusHTML(p);
+  $("enemy-status").innerHTML=statusHTML(e);
+
+  // piles
+  $("draw-count").textContent=B.drawPile.length;
+  $("discard-count").textContent=B.discardPile.length;
+  $("exhaust-count").textContent=B.exhaustPile.length;
+  $("turn-count").textContent=B.turnCount;
+
+  // energy
+  $("energy-val").textContent=p.energy+" / "+p.maxEnergy;
+
+  // intent
+  renderIntent();
+
+  // hand
+  renderHand();
+}
+
+function setBlock(avatar,block){
+  if(!avatar) return;
+  var existing=avatar.querySelector(".blockbadge");
+  if(block>0){
+    if(!existing){ existing=document.createElement("div"); existing.className="blockbadge"; avatar.appendChild(existing); }
+    existing.textContent=block;
+  } else if(existing){
+    existing.parentNode.removeChild(existing);
+  }
+}
+
+function renderIntent(){
+  var box=$("enemy-intent");
+  var m=B.enemyIntent;
+  if(!m || B.over){ box.className="intent"; box.innerHTML='<span style="color:#9a94c0">…</span>'; return; }
+  var cls="intent "+m.kind;
+  var icon="❔", val="";
+  if(m.kind==="attack"){
+    icon="⚔️";
+    var dmg=computeDamage(B.enemy,B.player,m.dmg||0);
+    val=dmg+(m.hits&&m.hits>1?("×"+m.hits):"");
+  } else if(m.kind==="block"){ icon="🛡️"; val=(m.block||0); }
+  else if(m.kind==="buff"){ icon="⬆️"; val=""; }
+  else if(m.kind==="debuff"){ icon="⬇️"; val=""; }
+  box.className=cls;
+  box.innerHTML='<span>'+icon+'</span><span>'+val+'</span><span style="font-weight:400;font-size:12px;color:#9a94c0">'+m.name+'</span>';
+}
+
+function makeCardEl(inst, isReward){
+  var c=inst.def;
+  var el=document.createElement("div");
+  el.className="card "+c.type+(c.rarity==="rare"?" rare":"");
+  var playable = isReward ? true : canPlay(inst);
+  if(!playable) el.classList.add("unplayable");
+  var text=c.text;
+  // dynamic damage/block preview
+  if(!isReward && B && c.dmg && (c.type==="attack") && c.text.indexOf("damage")>=0){
+    var n=computeDamage(B.player,B.enemy,c.dmg);
+    var phrase=(c.hits && c.hits>1)?"Deal "+n+" damage "+c.hits+" times.":"Deal "+n+" damage.";
+    text=text.replace(/Deal \d+ damage(?: twice| three times| \d+ times)?\./, phrase);
+  }
+  if(!isReward && B && c.block && c.text.indexOf("Block")>=0){
+    text="Gain "+c.block+" Block.";
+  }
+  el.innerHTML=
+    '<div class="cost">'+c.cost+'</div>'+
+    '<div class="cart">'+c.art+'</div>'+
+    '<div class="cname2">'+c.name+'</div>'+
+    '<div class="ctext">'+text+'</div>'+
+    '<div class="rar">'+(c.rarity==="rare"?"★ rare":c.type)+'</div>';
+  return el;
+}
+
+function renderHand(){
+  var wrap=$("hand");
+  wrap.innerHTML="";
+  B.hand.forEach(function(inst,idx){
+    var el=makeCardEl(inst,false);
+    if(!B.seen[inst.uid]){ B.seen[inst.uid]=true; el.classList.add("enter"); }
+    el.addEventListener("click", function(){ playCardByUid(inst.uid); });
+    wrap.appendChild(el);
+  });
+}
+
+/* ============================================================
+   DECK MODAL
+   ============================================================ */
+function showDeckModal(){
+  var counts={};
+  run.deck.forEach(function(inst){ counts[inst.key]=(counts[inst.key]||0)+1; });
+  var keys=Object.keys(counts).sort(function(a,b){
+    var ra=CARDS[a].rarity==="rare"?0:1, rb=CARDS[b].rarity==="rare"?0:1;
+    if(ra!==rb) return ra-rb;
+    return CARDS[a].name.localeCompare(CARDS[b].name);
+  });
+  var html='<h2>Your Deck ('+run.deck.length+' cards)</h2><div class="pile-grid">';
+  keys.forEach(function(k){
+    var c=CARDS[k];
+    html+='<div class="mini"><b><span class="costc">'+c.cost+'</span> '+c.art+' '+c.name+' ×'+counts[k]+'</b><span>'+c.text+'</span></div>';
+  });
+  html+='</div><div class="modal-close"><button class="btn ghost small modal-ok">Close</button></div>';
+  openModal(html);
+}
+
+function showPileModal(pile){
+  if(!B) return;
+  var list=B[pile]||[];
+  var title=pile==="drawPile"?"Draw Pile ("+list.length+")":(pile==="discardPile"?"Discard Pile ("+list.length+")":"Exhausted ("+list.length+")");
+  var sorted=pile==="drawPile"?[]:list.slice();
+  var html='<h2>'+title+'</h2>';
+  if(pile==="drawPile"){
+    html+='<p>The draw pile is shuffled and hidden. Cards are drawn in random order.</p>';
+  } else if(sorted.length===0){
+    html+='<p>Empty.</p>';
+  } else {
+    html+='<div class="pile-grid">';
+    sorted.forEach(function(inst){
+      var c=CARDS[inst.key];
+      html+='<div class="mini"><b><span class="costc">'+c.cost+'</span> '+c.art+' '+c.name+'</b><span>'+c.text+'</span></div>';
+    });
+    html+='</div>';
+  }
+  html+='<div class="modal-close"><button class="btn ghost small modal-ok">Close</button></div>';
+  openModal(html);
+}
+
+function openModal(html){
+  $("modal-box").innerHTML=html;
+  $("modal").classList.add("open");
+  modalOpen=true;
+  var ok=$("modal-box").querySelector(".modal-ok");
+  if(ok) ok.addEventListener("click", closeModal);
+}
+function closeModal(){
+  $("modal").classList.remove("open");
+  modalOpen=false;
+}
+
+/* ============================================================
+   HOW TO PLAY
+   ============================================================ */
+function showHowTo(){
+  var html=
+    '<h2>How to Play</h2>'+
+    '<p><b>Goal:</b> Defeat all 8 champions and claim the Fallen Throne. Your HP carries over between duels — spend it wisely.</p>'+
+    '<ul>'+
+      '<li><b>Energy</b> refreshes each turn. Every card costs energy.</li>'+
+      '<li>Click a card in your hand to play it, then press <span class="key">End Turn</span>.</li>'+
+      '<li><b>Block</b> 🛡 absorbs damage and resets at the start of your turn.</li>'+
+      '<li>Watch the enemy <b>intent</b> above them to plan your defense.</li>'+
+      '<li>After each win, <b>add a card</b> to your deck — or rest to heal.</li>'+
+    '</ul>'+
+    '<p><b>Statuses</b></p>'+
+    '<div class="pile-grid">'+
+      '<div class="mini"><b>Strength</b><span>+1 damage per attack.</span></div>'+
+      '<div class="mini"><b>Weak</b><span>Deal 25% less damage.</span></div>'+
+      '<div class="mini"><b>Vulnerable</b><span>Take 50% more damage.</span></div>'+
+      '<div class="mini"><b>Poison</b><span>Lose HP each turn, then it fades.</span></div>'+
+      '<div class="mini"><b>Thorns</b><span>Deal damage back when hit.</span></div>'+
+      '<div class="mini"><b>Regen</b><span>Heal each turn.</span></div>'+
+    '</div>'+
+    '<p style="margin-top:14px"><b>Keys:</b> <span class="key">1</span>–<span class="key">9</span> play card &nbsp; <span class="key">Space</span> / <span class="key">Enter</span> end turn &nbsp; <span class="key">D</span> deck &nbsp; <span class="key">Esc</span> close</p>'+
+    '<div class="modal-close"><button class="btn ghost small modal-ok">Got it</button></div>';
+  openModal(html);
+}
+
+/* ============================================================
+   END GAME
+   ============================================================ */
+function gameOver(won){
+  run.won=won;
+  if(B){ B.over=true; B.busy=true; B.result=won?"win":"lose"; }
+  if(won){
+    run.score+=run.hp*5 + 500;
+    $("end-title").textContent="VICTORY";
+    $("end-title").style.background="linear-gradient(180deg,#fff3cf,#f2c96b 45%,#b98a2e)";
+    $("end-title").style.webkitBackgroundClip="text";
+    $("end-title").style.backgroundClip="text";
+    $("end-sub").textContent="The Fallen Throne is yours. You cleared all "+ENEMIES.length+" duels.";
+  } else {
+    $("end-title").textContent="DEFEAT";
+    $("end-title").style.background="linear-gradient(180deg,#ffd0d0,#e5484d 45%,#8a1f23)";
+    $("end-title").style.webkitBackgroundClip="text";
+    $("end-title").style.backgroundClip="text";
+    $("end-sub").textContent="You fell at duel "+(run.level+1)+" — "+ENEMIES[run.level].name+".";
+  }
+  $("end-score").textContent=run.score;
+  showScreen("end");
+}
+
+/* ============================================================
+   INPUT
+   ============================================================ */
+document.addEventListener("keydown", function(ev){
+  if(ev.key==="Escape" && modalOpen){ closeModal(); return; }
+  if(modalOpen) return;
+  if(screenName==="battle"){
+    if(ev.key===" " || ev.key==="Enter"){
+      ev.preventDefault();
+      endPlayerTurn();
+      return;
+    }
+    if(ev.key==="d" || ev.key==="D"){ showDeckModal(); return; }
+    var n=parseInt(ev.key,10);
+    if(!isNaN(n) && n>=1 && n<=9){
+      if(B && B.hand[n-1]) playCardByUid(B.hand[n-1].uid);
+    }
+  } else if(screenName==="map"){
+    if(ev.key==="d" || ev.key==="D"){ showDeckModal(); return; }
+    if(ev.key==="Enter" && run && run.level<ENEMIES.length){ beginDuel(run.level); }
+  }
+});
+
+/* ============================================================
+   WIRE UP BUTTONS
+   ============================================================ */
+$("btn-new").addEventListener("click", function(){ sfx("click"); newRun(); showScreen("map"); renderMap(); });
+$("btn-how").addEventListener("click", function(){ sfx("click"); showHowTo(); });
+$("btn-viewdeck").addEventListener("click", function(){ sfx("click"); showDeckModal(); });
+$("btn-b-viewdeck").addEventListener("click", function(){ sfx("click"); showDeckModal(); });
+$("btn-reward-deck").addEventListener("click", function(){ sfx("click"); showDeckModal(); });
+$("btn-endturn").addEventListener("click", function(){ sfx("click"); endPlayerTurn(); });
+$("btn-skip").addEventListener("click", function(){
+  sfx("click");
+  run.hp=Math.min(run.maxHp, run.hp+Math.round(run.maxHp*0.15));
+  proceedAfterReward();
+});
+$("btn-flee").addEventListener("click", function(){
+  sfx("click");
+  if(screenName!=="battle") return;
+  gameOver(false);
+});
+$("btn-quit").addEventListener("click", function(){
+  sfx("click");
+  showScreen("title");
+});
+$("btn-again").addEventListener("click", function(){ sfx("click"); newRun(); showScreen("map"); renderMap(); });
+$("btn-title").addEventListener("click", function(){ sfx("click"); showScreen("title"); });
+$("pile-draw").addEventListener("click", function(){ sfx("click"); showPileModal("drawPile"); });
+$("pile-discard").addEventListener("click", function(){ sfx("click"); showPileModal("discardPile"); });
+$("pile-exhaust").addEventListener("click", function(){ sfx("click"); showPileModal("exhaustPile"); });
+$("modal").addEventListener("click", function(ev){ if(ev.target===this) closeModal(); });
+
+/* first-gesture audio unlock */
+function unlockAudio(){
+  var ctx=audioCtx();
+  if(ctx && ctx.state!=="running"){
+    ctx.resume().catch(function(){});
+  }
+}
+document.addEventListener("pointerdown", unlockAudio);
+document.addEventListener("keydown", unlockAudio);
+
+/* boot */
+newRun();
+renderMap();
+showScreen("title");
+</script>
+</body>
+</html>

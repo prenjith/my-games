@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# runtime backups and logs
+.game-forge/backups/
+.game-forge/logs/
+.bot-arena-autoupdate/backups/
+.bot-arena-autoupdate/logs/
+.gloop-autoupdate/backups/
+.gloop-autoupdate/logs/
+*.log
+archive/
+session.json

@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Horoscope — 100% real stars, 0% real predictions</title>
+<style>
+  :root{
+    --gold:#ffd479;
+    --violet:#b7a4ff;
+    --ink:#e9ecff;
+    --muted:#8b88b8;
+    --card:rgba(255,255,255,.035);
+    --line:rgba(255,255,255,.09);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    min-height:100dvh;
+    background:
+      radial-gradient(900px 600px at 12% -12%, rgba(120,90,255,.24), transparent 60%),
+      radial-gradient(760px 520px at 92% 6%, rgba(70,190,255,.13), transparent 62%),
+      radial-gradient(900px 720px at 50% 115%, rgba(255,110,200,.11), transparent 62%),
+      #05050d;
+    color:var(--ink);
+    font-family:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .app{
+    max-width:1040px;
+    margin:0 auto;
+    padding:clamp(16px,3vw,32px) clamp(14px,3vw,28px) 44px;
+    display:flex;
+    flex-direction:column;
+    gap:clamp(14px,2.2vw,22px);
+  }
+  header{ text-align:center; }
+  h1{
+    margin:0 0 6px;
+    font-family:Georgia, "Times New Roman", serif;
+    font-weight:400;
+    font-size:clamp(34px,6.5vw,62px);
+    line-height:.96;
+    letter-spacing:-.02em;
+    background:linear-gradient(180deg,#ffffff 8%, #d5c8ff 62%, #a58dff 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .tagline{
+    margin:0;
+    color:#bcb9ea;
+    font-size:clamp(13px,1.6vw,15px);
+    letter-spacing:.02em;
+  }
+  .howto{
+    margin:8px auto 0;
+    color:#8e8cb8;
+    font-size:13px;
+    line-height:1.5;
+    max-width:48ch;
+  }
+  main{
+    display:grid;
+    grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+    gap:clamp(14px,2vw,22px);
+    align-items:start;
+  }
+  .stage-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    border-radius:24px;
+    overflow:hidden;
+    background:radial-gradient(circle at 50% 42%, rgba(120,100,255,.20), rgba(12,12,32,.66) 60%, rgba(6,6,16,.92));
+    border:1px solid rgba(160,150,255,.16);
+    box-shadow:0 24px 70px -34px rgba(96,72,255,.9), inset 0 0 70px rgba(80,60,200,.14);
+  }
+  #stage{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+    touch-action:manipulation;
+    cursor:default;
+  }
+  .stage-label{
+    position:absolute;
+    top:13px;
+    left:13px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:7px 13px;
+    border-radius:999px;
+    background:rgba(10,10,28,.55);
+    border:1px solid rgba(180,170,255,.2);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    font-size:12px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:#d9d4ff;
+    pointer-events:none;
+    user-select:none;
+  }
+  .stage-label .glyph{ font-size:16px; color:var(--gold); }
+  .hint{
+    position:absolute;
+    bottom:12px;
+    right:14px;
+    max-width:60%;
+    text-align:right;
+    font-size:10px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:rgba(200,196,255,.42);
+    pointer-events:none;
+    user-select:none;
+    transition:opacity .3s ease;
+  }
+  .reading{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:clamp(16px,2.2vw,24px);
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 20px 60px -40px rgba(0,0,0,.9);
+  }
+  .reading-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    font-size:11.5px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:#9c99c9;
+  }
+  .badge{
+    padding:5px 11px;
+    border-radius:999px;
+    background:rgba(255,212,121,.1);
+    border:1px solid rgba(255,212,121,.28);
+    color:var(--gold);
+    text-transform:none;
+    letter-spacing:.02em;
+    font-size:12px;
+  }
+  .horoscope{
+    margin:0;
+    font-size:clamp(15px,1.7vw,17.5px);
+    line-height:1.62;
+    color:#e6e4ff;
+  }
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0,1fr));
+    gap:10px;
+  }
+  .stat{
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.06);
+    border-radius:14px;
+    padding:10px 12px;
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    min-width:0;
+  }
+  .stat .k{
+    font-size:9.5px;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .stat .v{
+    font-size:14px;
+    color:#f2f0ff;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    min-width:0;
+  }
+  .stat .v > span:last-child{
+    min-width:0;
+    overflow-wrap:anywhere;
+    line-height:1.3;
+  }
+  .swatch{
+    width:13px;
+    height:13px;
+    border-radius:4px;
+    flex:none;
+    border:1px solid rgba(255,255,255,.25);
+    box-shadow:0 0 10px currentColor;
+  }
+  .compat{
+    font-size:13.5px;
+    line-height:1.55;
+    color:#b7b4e2;
+  }
+  .compat b{ color:#fff; font-weight:600; }
+  .confidence{
+    margin-top:auto;
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+  }
+  .conf-head{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    font-size:10.5px;
+    letter-spacing:.11em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  #confVal{ color:#c9c3ff; letter-spacing:.04em; }
+  .bar{
+    height:7px;
+    border-radius:999px;
+    background:rgba(255,255,255,.07);
+    overflow:hidden;
+  }
+  .bar > div{
+    height:100%;
+    width:0%;
+    border-radius:999px;
+    background:linear-gradient(90deg,#8f7bff,#ffd479);
+    transition:width .9s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 0 12px rgba(255,212,121,.5);
+  }
+  .signs{
+    display:grid;
+    grid-template-columns:repeat(12, minmax(0,1fr));
+    gap:8px;
+  }
+  .sign{
+    appearance:none;
+    -webkit-appearance:none;
+    font-family:inherit;
+    border:1px solid rgba(255,255,255,.07);
+    background:rgba(255,255,255,.03);
+    color:#cfcdf2;
+    border-radius:14px;
+    padding:9px 4px 7px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    cursor:pointer;
+    user-select:none;
+    transition:transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+  }
+  .sign:hover{
+    transform:translateY(-2px);
+    border-color:rgba(180,170,255,.35);
+    background:rgba(255,255,255,.06);
+  }
+  .sign .g{
+    font-size:18px;
+    line-height:1;
+    color:#a99bff;
+    transition:color .18s ease;
+  }
+  .sign .n{
+    font-size:9px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:#8e8bb8;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .sign.active{
+    border-color:rgba(255,212,121,.6);
+    background:linear-gradient(180deg, rgba(255,212,121,.16), rgba(140,120,255,.12));
+    box-shadow:0 0 26px -8px rgba(255,212,121,.55), inset 0 0 20px rgba(255,212,121,.08);
+  }
+  .sign.active .g{ color:var(--gold); }
+  .sign.active .n{ color:#ffe9b8; }
+  .sign:focus-visible, .btn:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:2px;
+  }
+  .controls{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .btn{
+    appearance:none;
+    -webkit-appearance:none;
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    border-radius:999px;
+    padding:11px 22px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:transform .15s ease, box-shadow .2s ease, background .2s ease;
+    user-select:none;
+  }
+  .btn.primary{
+    background:linear-gradient(180deg,#ffe08a,#ffc44d);
+    color:#221a05;
+    box-shadow:0 10px 30px -12px rgba(255,196,77,.95);
+  }
+  .btn.primary:hover{
+    transform:translateY(-1px);
+    box-shadow:0 14px 34px -12px rgba(255,196,77,1);
+  }
+  .btn.primary:active{ transform:translateY(1px) scale(.99); }
+  .btn.ghost{
+    background:rgba(255,255,255,.05);
+    border-color:rgba(255,255,255,.12);
+    color:#cfcdf2;
+  }
+  .btn.ghost:hover{ background:rgba(255,255,255,.09); }
+  footer{
+    text-align:center;
+    font-size:11.5px;
+    letter-spacing:.04em;
+    color:#66648f;
+  }
+  .reading.flash .horoscope{ animation:fadeUp .55s cubic-bezier(.2,.8,.2,1) both; }
+  .reading.flash .stats{ animation:fadeUp .55s .05s cubic-bezier(.2,.8,.2,1) both; }
+  .reading.flash .compat{ animation:fadeUp .55s .1s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes fadeUp{
+    from{ opacity:0; transform:translateY(10px); }
+    to{ opacity:1; transform:none; }
+  }
+  @media (max-width:900px){
+    .signs{ grid-template-columns:repeat(6, minmax(0,1fr)); }
+  }
+  @media (max-width:820px){
+    main{ grid-template-columns:1fr; }
+    .stage-wrap{ max-width:460px; margin:0 auto; }
+  }
+  @media (max-width:520px){
+    .signs{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Daily Horoscope</h1>
+    <p class="tagline">100% real stars. 0% real predictions.</p>
+    <p class="howto">Pick your sign to reveal today's reading — then click any star for luck.</p>
+  </header>
+
+  <main>
+    <section class="stage-wrap">
+      <canvas id="stage" aria-label="Constellation of Aries"></canvas>
+      <div class="stage-label"><span class="glyph" id="signGlyph">♈</span><span id="signName">Aries</span></div>
+      <div class="hint" id="hint">click a star</div>
+    </section>
+
+    <section class="reading" id="reading" aria-live="polite">
+      <div class="reading-top">
+        <span id="readingDate">Today</span>
+        <span class="badge" id="moodBadge">cautiously sparkly</span>
+      </div>
+      <p class="horoscope" id="horoscopeText"></p>
+      <div class="stats">
+        <div class="stat"><span class="k">Lucky number</span><span class="v" id="statNumber">7</span></div>
+        <div class="stat"><span class="k">Lucky color</span><span class="v" id="statColor"><span class="swatch" id="swatch"></span><span id="colorName">—</span></span></div>
+        <div class="stat"><span class="k">Lucky object</span><span class="v" id="statObject">—</span></div>
+        <div class="stat"><span class="k">Power hour</span><span class="v" id="statHour">—</span></div>
+      </div>
+      <div class="compat" id="compat"></div>
+      <div class="confidence">
+        <div class="conf-head"><span>Cosmic confidence</span><span id="confVal">0%</span></div>
+        <div class="bar"><div id="confBar"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="signs" id="signs"></div>
+
+  <div class="controls">
+    <button class="btn primary" id="reroll" type="button">Another reading</button>
+    <button class="btn ghost" id="soundBtn" type="button" aria-pressed="true">Sound: on</button>
+  </div>
+
+  <footer>A fake horoscope generator. The stars are real; the advice is not.</footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var TAU = Math.PI * 2;
+
+  var SIGNS = [
+    { name:'Aries', glyph:'♈', stars:[[0.16,0.62],[0.30,0.48],[0.47,0.52],[0.62,0.40],[0.80,0.46],[0.42,0.30]], edges:[[0,1],[1,2],[2,3],[3,4],[1,5],[5,2]] },
+    { name:'Taurus', glyph:'♉', stars:[[0.18,0.78],[0.33,0.60],[0.50,0.74],[0.67,0.60],[0.82,0.78],[0.50,0.40],[0.60,0.26]], edges:[[0,1],[1,2],[2,3],[3,4],[1,5],[2,5],[5,6]] },
+    { name:'Gemini', glyph:'♊', stars:[[0.28,0.16],[0.26,0.84],[0.42,0.34],[0.44,0.66],[0.70,0.18],[0.72,0.82],[0.56,0.42],[0.58,0.60]], edges:[[0,1],[2,3],[4,5],[6,7],[0,2],[2,6],[6,4],[1,3],[3,7],[7,5]] },
+    { name:'Cancer', glyph:'♋', stars:[[0.50,0.18],[0.50,0.44],[0.30,0.72],[0.70,0.72],[0.24,0.52],[0.76,0.52]], edges:[[0,1],[1,2],[1,3],[2,4],[3,5]] },
+    { name:'Leo', glyph:'♌', stars:[[0.18,0.34],[0.30,0.20],[0.46,0.24],[0.52,0.40],[0.40,0.52],[0.62,0.62],[0.80,0.54],[0.74,0.76],[0.58,0.72]], edges:[[0,1],[1,2],[2,3],[3,4],[4,0],[3,5],[5,6],[6,7],[7,8],[8,5]] },
+    { name:'Virgo', glyph:'♍', stars:[[0.14,0.30],[0.34,0.36],[0.50,0.30],[0.56,0.50],[0.44,0.66],[0.66,0.60],[0.82,0.70],[0.76,0.86]], edges:[[0,1],[1,2],[2,3],[3,4],[3,5],[5,6],[6,7]] },
+    { name:'Libra', glyph:'♎', stars:[[0.18,0.48],[0.40,0.60],[0.50,0.42],[0.60,0.60],[0.82,0.48],[0.50,0.76]], edges:[[0,1],[1,2],[2,3],[3,4],[1,5],[3,5]] },
+    { name:'Scorpius', glyph:'♏', stars:[[0.14,0.24],[0.30,0.38],[0.44,0.50],[0.58,0.56],[0.68,0.46],[0.74,0.30],[0.86,0.22]], edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
+    { name:'Sagittarius', glyph:'♐', stars:[[0.20,0.50],[0.34,0.34],[0.50,0.44],[0.60,0.60],[0.44,0.70],[0.30,0.60],[0.70,0.48],[0.82,0.68]], edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6],[6,7],[7,3]] },
+    { name:'Capricorn', glyph:'♑', stars:[[0.18,0.28],[0.34,0.44],[0.50,0.60],[0.66,0.54],[0.78,0.38],[0.60,0.28],[0.44,0.34]], edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,1]] },
+    { name:'Aquarius', glyph:'♒', stars:[[0.14,0.38],[0.30,0.54],[0.40,0.34],[0.55,0.50],[0.66,0.30],[0.82,0.46]], edges:[[0,1],[1,2],[2,3],[3,4],[4,5]] },
+    { name:'Pisces', glyph:'♓', stars:[[0.18,0.24],[0.34,0.40],[0.50,0.50],[0.66,0.60],[0.82,0.76],[0.18,0.72],[0.34,0.62],[0.66,0.42],[0.82,0.28]], edges:[[0,1],[1,2],[2,3],[3,4],[5,6],[6,2],[2,7],[7,8]] }
+  ];
+
+  var OPENERS = [
+    "The stars have reviewed your recent activity and are mildly impressed.",
+    "A rare alignment suggests today is not like other days, mostly because it's today.",
+    "Mercury has wrapped up its business and is now just watching.",
+    "Your chart is doing something unusual, and honestly, same.",
+    "The cosmos ran the numbers twice and got the same answer.",
+    "Astrologically speaking, you are exactly where you are.",
+    "The moon has been thinking about you. Not in a weird way. Slightly weird.",
+    "Jupiter has filed a small complaint on your behalf.",
+    "The night sky has prepared something for you, and it's mostly vibes.",
+    "Your ruling planet called in sick, so the stars are covering.",
+    "A distant galaxy has your name on a sticky note.",
+    "Today's forecast: cosmic, with a chance of coincidence."
+  ];
+
+  var PREDICTIONS = [
+    "You will receive exactly one (1) compliment from a stranger in a green jacket.",
+    "A pigeon will think highly of you.",
+    "You will find a sock you forgot you owned and feel briefly powerful.",
+    "Someone will say \"we should catch up\" and mean it about forty percent.",
+    "You will correctly guess the next song and no one will be there to witness it.",
+    "A door will hold for you. Then another door. It's that kind of day.",
+    "You will remember a password on the first try. Use this power wisely.",
+    "An email you've been avoiding will turn out to be three sentences long.",
+    "You will overhear a conversation that is weirdly relevant to your life.",
+    "The printer will work. Do not question it.",
+    "You will be early to something and feel suspicious about it.",
+    "A small dog will assess you and find you acceptable.",
+    "You will crave a very specific snack and the universe will mostly provide it.",
+    "You will win a minor argument in your head, hours later, flawlessly.",
+    "A group chat will go quiet right after you send something good.",
+    "You will walk into a room and remember exactly why. Twice."
+  ];
+
+  var WARNINGS = [
+    "Avoid making eye contact with any soup that hums.",
+    "Do not lend your charger to a Libra. You know why.",
+    "Beware of stairs that look normal.",
+    "If someone offers you a \"fun fact\", brace yourself.",
+    "Postpone all big decisions until after the second coffee.",
+    "Do not reply to the 2 a.m. message. It can wait. It must wait.",
+    "Avoid reorganizing anything today; it will become a project.",
+    "Trust the first umbrella you see.",
+    "Do not read the comments. Not even the nice ones.",
+    "If a plant looks at you funny, water it and move on.",
+    "Skip the third sample at the grocery store. The third one knows.",
+    "Do not attempt to explain your dream to anyone before noon."
+  ];
+
+  var CLOSERS = [
+    "The stars suggest you lean into it.",
+    "This is neither good nor bad, just extremely specific.",
+    "Act natural and no one will notice.",
+    "You have been warned, gently.",
+    "The universe is rooting for you, quietly, from a distance.",
+    "Keep this between us and the night sky.",
+    "Results may vary, but the vibes are consistent.",
+    "This information is non-refundable."
+  ];
+
+  var MOODS = [
+    'cautiously sparkly','mildly cosmic','gently unbothered','suspiciously lucky',
+    'astrologically hydrated','pleasantly doomed','vibrating at a reasonable frequency',
+    'low-key celestial'
+  ];
+
+  var COLORS = [
+    { name:'burnt sienna', hex:'#a0522d' },
+    { name:'electric lilac', hex:'#c8a2ff' },
+    { name:'pond green', hex:'#4a7c59' },
+    { name:'faded denim', hex:'#6b8cae' },
+    { name:'microwave beige', hex:'#d8c9a3' },
+    { name:'alarm-clock red', hex:'#e8483f' },
+    { name:'moth gray', hex:'#a9a9a9' },
+    { name:'optimistic yellow', hex:'#ffd166' },
+    { name:'quiet teal', hex:'#3f8e8e' },
+    { name:'suspicious orange', hex:'#ff8c42' }
+  ];
+
+  var OBJECTS = [
+    'a slightly bent spoon',
+    'one (1) houseplant',
+    'the second-best pen you own',
+    'a very normal rock',
+    'leftover rice',
+    "a stranger's umbrella",
+    'a single grape',
+    'your oldest hoodie',
+    'a library card',
+    'an unopened envelope',
+    'a coin from another country',
+    'a small but confident candle'
+  ];
+
+  var HOURS = [
+    '3:00–3:07 PM',
+    'the hour after lunch',
+    'just before the good part',
+    'whenever you next yawn',
+    '4:44 PM, probably',
+    'the second time you check your phone',
+    'sometime during a mild breeze',
+    'the next time someone says "anyway"'
+  ];
+
+  var REASONS = [
+    'neither of you will remember the plan',
+    'you both say "no worries" and mean it',
+    'they will laugh at your joke half a second late, but they will laugh',
+    'you share one (1) brain cell and it is thriving',
+    'they will text back in a reasonable time, which is rare',
+    'you will both pretend to understand the menu',
+    'they will let you have the good chair',
+    'you both hate the same three songs, respectfully',
+    'your chaos cancels out beautifully',
+    'they will bring snacks without being asked'
+  ];
+
+  var HINT_MESSAGES = [
+    'the stars appreciate that',
+    'luck +1',
+    'noted by the cosmos',
+    'a good omen, probably',
+    'cosmically acknowledged'
+  ];
+
+  var SPECIAL_NUMBERS = ['7','11','42','13','0','8','3.14','21'];
+
+  var canvas = document.getElementById('stage');
+  var ctx = canvas.getContext('2d');
+  var signsEl = document.getElementById('signs');
+  var readingEl = document.getElementById('reading');
+  var hintEl = document.getElementById('hint');
+  var glyphEl = document.getElementById('signGlyph');
+  var nameEl = document.getElementById('signName');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var W = 0, H = 0, dpr = 1;
+  var currentIndex = 0;
+  var buttons = [];
+  var bgStars = [];
+  var nodeSeeds = [];
+  var nodeScreen = [];
+  var sparkles = [];
+  var hovered = -1;
+  var constellationT0 = 0;
+  var lastTime = 0;
+  var pointer = { nx:0, ny:0, tnx:0, tny:0 };
+  var hintTimer = 0;
+  var soundOn = true;
+  var actx = null;
+
+  var dateStr = new Date().toLocaleDateString('en-US', {
+    weekday:'long', month:'long', day:'numeric', year:'numeric'
+  });
+
+  function rand(a, b){ return a + Math.random() * (b - a); }
+  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+  function easeOutCubic(p){ return 1 - Math.pow(1 - p, 3); }
+
+  function ensureAudio(){
+    if(!soundOn) return null;
+    try{
+      if(!actx){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if(!AC) return null;
+        actx = new AC();
+      }
+      if(actx.state === 'suspended'){
+        var r = actx.resume();
+        if(r && typeof r.catch === 'function') r.catch(function(){});
+      }
+      return actx;
+    }catch(e){
+      return null;
+    }
+  }
+
+  function tone(freq, dur, type, vol, delay){
+    var ac = ensureAudio();
+    if(!ac || ac.state !== 'running') return;
+    try{
+      var t = ac.currentTime + (delay || 0);
+      var o = ac.createOscillator();
+      var g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start(t);
+      o.stop(t + dur + 0.03);
+    }catch(e){}
+  }
+
+  function unlockAudio(){
+    if(soundOn) ensureAudio();
+    document.removeEventListener('pointerdown', unlockAudio);
+    document.removeEventListener('keydown', unlockAudio);
+  }
+  document.addEventListener('pointerdown', unlockAudio, { passive:true });
+  document.addEventListener('keydown', unlockAudio);
+
+  function soundSelect(){
+    tone(523.25, 0.18, 'sine', 0.055, 0);
+    tone(783.99, 0.22, 'sine', 0.04, 0.08);
+    tone(1046.5, 0.26, 'sine', 0.026, 0.16);
+  }
+  function soundReroll(){
+    tone(660, 0.1, 'triangle', 0.05, 0);
+    tone(880, 0.14, 'triangle', 0.04, 0.06);
+  }
+  function soundStar(){
+    tone(rand(1150, 1650), 0.2, 'sine', 0.035, 0);
+    tone(rand(1600, 2400), 0.12, 'triangle', 0.02, 0.035);
+  }
+  function soundToggle(){
+    tone(440, 0.1, 'sine', 0.04, 0);
+  }
+
+  function generateReading(index){
+    var otherIndex;
+    do{ otherIndex = Math.floor(Math.random() * SIGNS.length); }
+    while(otherIndex === index);
+    var other = SIGNS[otherIndex];
+
+    var number = Math.random() < 0.15 ? pick(SPECIAL_NUMBERS) : String(Math.floor(rand(1, 100)));
+    var color = pick(COLORS);
+    var object = pick(OBJECTS);
+    var hour = pick(HOURS);
+    var mood = pick(MOODS);
+    var reason = pick(REASONS);
+
+    var sentences = [pick(OPENERS), pick(PREDICTIONS), pick(WARNINGS)];
+    if(Math.random() < 0.55) sentences.push(pick(CLOSERS));
+
+    var confidence = Math.random() < 0.04 ? '100.0' : rand(60, 99.9).toFixed(1);
+
+    return {
+      text: sentences.join(' '),
+      number: number,
+      color: color,
+      object: object,
+      hour: hour,
+      mood: mood,
+      other: other,
+      reason: reason,
+      confidence: confidence
+    };
+  }
+
+  function setHint(msg){
+    hintEl.textContent = msg;
+    if(hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){
+      hintEl.textContent = 'click a star';
+    }, 1700);
+  }
+
+  function renderReading(index){
+    var r = generateReading(index);
+
+    document.getElementById('readingDate').textContent = dateStr;
+    document.getElementById('moodBadge').textContent = r.mood;
+    document.getElementById('horoscopeText').textContent = r.text;
+    document.getElementById('statNumber').textContent = r.number;
+
+    var swatch = document.getElementById('swatch');
+    swatch.style.background = r.color.hex;
+    swatch.style.color = r.color.hex;
+    document.getElementById('colorName').textContent = r.color.name;
+
+    document.getElementById('statObject').textContent = r.object;
+    document.getElementById('statHour').textContent = r.hour;
+
+    document.getElementById('compat').innerHTML =
+      'Compatible with <b>' + r.other.glyph + ' ' + r.other.name + '</b> — because ' + r.reason + '.';
+
+    document.getElementById('confVal').textContent = r.confidence + '%';
+    document.getElementById('confBar').style.width = r.confidence + '%';
+
+    readingEl.classList.remove('flash');
+    void readingEl.offsetWidth;
+    readingEl.classList.add('flash');
+  }
+
+  function selectSign(index, silent){
+    currentIndex = index;
+    var sign = SIGNS[index];
+
+    buttons.forEach(function(b, i){
+      var on = i === index;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    glyphEl.textContent = sign.glyph;
+    nameEl.textContent = sign.name;
+    canvas.setAttribute('aria-label', 'Constellation of ' + sign.name);
+
+    nodeSeeds = sign.stars.map(function(){
+      return { r: rand(1.8, 3.2), ph: rand(0, TAU), sp: rand(0.9, 2.0) };
+    });
+    hovered = -1;
+    sparkles.length = 0;
+    constellationT0 = performance.now();
+    hintEl.textContent = 'click a star';
+
+    renderReading(index);
+
+    if(!silent) soundSelect();
+  }
+
+  function reroll(){
+    renderReading(currentIndex);
+    soundReroll();
+  }
+
+  function buildStars(){
+    bgStars.length = 0;
+    var count = clamp(Math.round((W * H) / 7000), 40, 230);
+    for(var i = 0; i < count; i++){
+      var warm = Math.random() < 0.18;
+      bgStars.push({
+        nx: Math.random(),
+        ny: Math.random(),
+        r: rand(0.35, 1.6),
+        ph: rand(0, TAU),
+        sp: rand(0.5, 1.8),
+        depth: rand(0.2, 1),
+        rgb: warm ? '255,226,196' : '198,208,255'
+      });
+    }
+  }
+
+  function resize(){
+    var rect = canvas.getBoundingClientRect();
+    if(rect.width === 0 || rect.height === 0) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    W = rect.width;
+    H = rect.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildStars();
+  }
+
+  function spawnBurst(x, y){
+    if(sparkles.length > 380) sparkles.splice(0, sparkles.length - 380);
+    var n = 20;
+    for(var i = 0; i < n; i++){
+      var a = Math.random() * TAU;
+      var sp = rand(40, 190);
+      var ttl = rand(0.5, 1.05);
+      sparkles.push({
+        x: x,
+        y: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: ttl,
+        ttl: ttl,
+        size: rand(1, 2.7),
+        hue: pick([45, 48, 265, 272, 190])
+      });
+    }
+  }
+
+  function nearestNode(x, y, maxDist){
+    var best = -1;
+    var bestD = maxDist * maxDist;
+    for(var i = 0; i < nodeScreen.length; i++){
+      var dx = nodeScreen[i].x - x;
+      var dy = nodeScreen[i].y - y;
+      var d = dx * dx + dy * dy;
+      if(d < bestD){
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function frame(now){
+    var dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016;
+    lastTime = now;
+    var t = now / 1000;
+
+    pointer.nx += (pointer.tnx - pointer.nx) * Math.min(1, dt * 7);
+    pointer.ny += (pointer.tny - pointer.ny) * Math.min(1, dt * 7);
+
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.globalAlpha = 1;
+    for(var i = 0; i < bgStars.length; i++){
+      var s = bgStars[i];
+      var px = s.nx * W + pointer.nx * 9 * s.depth;
+      var py = s.ny * H + pointer.ny * 9 * s.depth;
+      var tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+      ctx.globalAlpha = tw * 0.9;
+      ctx.fillStyle = 'rgb(' + s.rgb + ')';
+      ctx.beginPath();
+      ctx.arc(px, py, s.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150,140,255,.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.42, 0, TAU);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.29, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+
+    var sign = SIGNS[currentIndex];
+    var size = Math.min(W, H) * 0.8;
+    var cx = W / 2;
+    var cy = H / 2;
+    var elapsed = now - constellationT0;
+
+    nodeScreen = sign.stars.map(function(p){
+      return {
+        x: cx + (p[0] - 0.5) * size,
+        y: cy + (p[1] - 0.5) * size
+      };
+    });
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    for(var e = 0; e < sign.edges.length; e++){
+      var edge = sign.edges[e];
+      var delay = 320 + e * 46;
+      var p = clamp((elapsed - delay) / 280, 0, 1);
+      if(p <= 0) continue;
+      p = easeOutCubic(p);
+      var A = nodeScreen[edge[0]];
+      var B = nodeScreen[edge[1]];
+      var ex = A.x + (B.x - A.x) * p;
+      var ey = A.y + (B.y - A.y) * p;
+      ctx.strokeStyle = 'rgba(172,160,255,' + (0.52 * Math.min(1, p * 1.4)) + ')';
+      ctx.lineWidth = 1.15;
+      ctx.shadowColor = 'rgba(150,120,255,.8)';
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for(var k = 0; k < nodeScreen.length; k++){
+      var d = k * 52;
+      var q = clamp((elapsed - d) / 360, 0, 1);
+      if(q <= 0) continue;
+      var eq = easeOutCubic(q);
+      var seed = nodeSeeds[k] || { r: 2.2, ph: 0, sp: 1.5 };
+      var twinkle = 0.8 + 0.2 * Math.sin(t * seed.sp + seed.ph);
+      var rad = seed.r * (0.4 + 0.6 * eq) * twinkle;
+      var isHover = k === hovered;
+      ctx.save();
+      ctx.globalAlpha = eq;
+      ctx.shadowColor = isHover ? 'rgba(255,212,121,.95)' : 'rgba(160,140,255,.95)';
+      ctx.shadowBlur = isHover ? 22 : 14;
+      ctx.fillStyle = isHover ? '#ffe6a8' : '#f3f0ff';
+      ctx.beginPath();
+      ctx.arc(nodeScreen[k].x, nodeScreen[k].y, Math.max(rad, 0.6) * (isHover ? 1.5 : 1), 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for(var si = sparkles.length - 1; si >= 0; si--){
+      var sp = sparkles[si];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 70 * dt;
+      sp.vx *= 0.985;
+      sp.life -= dt;
+      if(sp.life <= 0){
+        sparkles.splice(si, 1);
+        continue;
+      }
+      var a = clamp(sp.life / sp.ttl, 0, 1);
+      ctx.fillStyle = 'hsla(' + sp.hue + ', 92%, 76%, ' + (a * 0.9) + ')';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.size * a, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    requestAnimationFrame(frame);
+  }
+
+  canvas.addEventListener('pointermove', function(e){
+    var rect = canvas.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
+    pointer.tnx = clamp((x / W) * 2 - 1, -1, 1);
+    pointer.tny = clamp((y / H) * 2 - 1, -1, 1);
+    hovered = nearestNode(x, y, 26);
+    canvas.style.cursor = hovered >= 0 ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('pointerleave', function(){
+    pointer.tnx = 0;
+    pointer.tny = 0;
+    hovered = -1;
+    canvas.style.cursor = 'default';
+  });
+
+  canvas.addEventListener('pointerdown', function(e){
+    var rect = canvas.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
+    var idx = nearestNode(x, y, 28);
+    if(idx >= 0){
+      spawnBurst(nodeScreen[idx].x, nodeScreen[idx].y);
+      soundStar();
+      setHint(pick(HINT_MESSAGES));
+    }
+  });
+
+  window.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+      e.preventDefault();
+      var dir = e.key === 'ArrowRight' ? 1 : -1;
+      selectSign((currentIndex + dir + SIGNS.length) % SIGNS.length);
+      return;
+    }
+    if(e.code === 'Space' || e.key === 'r' || e.key === 'R'){
+      var tag = document.activeElement ? document.activeElement.tagName : '';
+      if(tag === 'BUTTON') return;
+      e.preventDefault();
+      reroll();
+    }
+  });
+
+  soundBtn.addEventListener('click', function(){
+    soundOn = !soundOn;
+    soundBtn.textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    if(soundOn){
+      ensureAudio();
+      soundToggle();
+    }
+  });
+
+  document.getElementById('reroll').addEventListener('click', reroll);
+
+  SIGNS.forEach(function(sign, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sign';
+    b.setAttribute('aria-label', sign.name);
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<span class="g" aria-hidden="true">' + sign.glyph + '</span><span class="n">' + sign.name + '</span>';
+    b.addEventListener('click', function(){ selectSign(i); });
+    signsEl.appendChild(b);
+    buttons.push(b);
+  });
+
+  window.addEventListener('resize', resize);
+
+  resize();
+  selectSign(Math.floor(Math.random() * SIGNS.length), true);
+  requestAnimationFrame(function(now){
+    lastTime = now;
+    frame(now);
+  });
+})();
+</script>
+</body>
+</html>

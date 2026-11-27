@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Platformer</title>
+    <style>
+        body { margin: 0; overflow: hidden; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const gravity = 0.6;
+    const player = {
+        x: 50, y: 50, 
+        width: 30, height: 40,
+        color: 'blue',
+        velX: 0, velY: 0,
+        speed: 4,
+        jumping: false,
+        mirrorMode: false
+    };
+
+    let keys = {
+        left: false, right: false, up: false
+    };
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+
+    function drawRect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+    }
+
+    function drawPlayer() {
+        const color = player.mirrorMode ? 'red' : player.color;
+        drawRect(player.x, player.y, player.width, player.height, color);
+    }
+
+    function updatePlayer() {
+        // Movement
+        player.velX = 0;
+        if (keys.left) player.velX = -player.speed;
+        if (keys.right) player.velX = player.speed;
+        if (keys.up && player.jumping) {
+            player.velY = -12;
+            player.jumping = false;
+        }
+
+        // Mirror mode reversal
+        if (player.mirrorMode) {
+            player.velX *= -1;
+            player.x = canvas.width - player.x - player.width;
+        }
+
+        // Gravity
+        player.velY += gravity;
+        player.y += player.velY;
+        player.x += player.velX;
+
+        // Ground collision
+        if (player.y + player.height > canvas.height) {
+            player.y = canvas.height - player.height;
+            player.velY = 0;
+            player.jumping = true;
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawPlayer();
+        requestAnimationFrame(draw);
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') keys.left = true;
+        if (e.key === 'ArrowRight') keys.right = true;
+        if (e.key === 'ArrowUp') keys.up = true;
+        if (e.key === 'm') player.mirrorMode = !player.mirrorMode;
+    });
+
+    document.addEventListener('keyup', e => {
+        if (e.key === 'ArrowLeft') keys.left = false;
+        if (e.key === 'ArrowRight') keys.right = false;
+        if (e.key === 'ArrowUp') keys.up = false;
+    });
+
+    updatePlayer();
+    draw();
+</script>
+</body>
+</html>

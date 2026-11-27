@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Farming Sim</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; }
+        #title { text-align: center; margin: 20px; }
+        #game { display: none; }
+        .farm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .crop { background: green; padding: 10px; border-radius: 5px; }
+        .animal { background: #f0c14b; padding: 10px; border-radius: 5px; }
+        .market { margin-top: 20px; }
+        .market button { margin: 5px; }
+    </style>
+</head>
+<body>
+    <div id="title">
+        <h1>Farming Sim with Seasons</h1>
+        <button onclick="startGame()">Start Game</button>
+    </div>
+    <div id="game">
+        <div id="farm"></div>
+        <div class="market">
+            <h2>Market</h2>
+            <button onclick="trade(10, 5)">Buy Seeds (+10)</button>
+            <button onclick="trade(5, 10)">Sell Crops (-5)</button>
+            <p>Money: <span id="money">0</span></p>
+        </div>
+        <div id="status"></div>
+    </div>
+    <script>
+        const seasons = ['Spring', 'Summer', 'Fall', 'Winter'];
+        let currentSeason = 0;
+        let money = 0;
+        let crops = Array(9).fill(null);
+        let animals = Array(3).fill(null);
+        let seasonTimer = 0;
+        let gameInterval;
+        
+        function startGame() {
+            document.getElementById('title').style.display = 'none';
+            document.getElementById('game').style.display = 'block';
+            seasonTimer = 0;
+            updateSeason();
+            gameInterval = setInterval(updateGame, 1000);
+        }
+        
+        function updateSeason() {
+            const seasonDiv = document.createElement('div');
+            seasonDiv.innerText = `Season: ${seasons[currentSeason]}`;
+            document.getElementById('status').innerHTML = '';
+            document.getElementById('status').appendChild(seasonDiv);
+            
+            // Season-specific logic
+            if (seasons[currentSeason] === 'Winter') {
+                document.getElementById('farm').innerHTML = '<p>Winter is coming! Keep your animals warm.</p>';
+            }
+            
+            currentSeason = (currentSeason + 1) % seasons.length;
+        }
+        
+        function updateGame() {
+            seasonTimer++;
+            if (seasonTimer >= 30) {
+                updateSeason();
+                seasonTimer = 0;
+                
+                // Crop growth
+                for (let i = 0; i < crops.length; i++) {
+                    if (crops[i] === 'seed') {
+                        crops[i] = 'plant';
+                    } else if (crops[i] === 'plant') {
+                        crops[i] = 'harvest';
+                    }
+                }
+                
+                // Animal growth
+                for (let i = 0; i < animals.length; i++) {
+                    if (animals[i] === 'baby') {
+                        animals[i] = 'adult';
+                    }
+                }
+            }
+        }
+        
+        function trade(amount, type) {
+            if (type === 'seed') {
+                money -= amount;
+            } else {
+                money += amount;
+            }
+            document.getElementById('money').innerText = money;
+        }
+        
+        // Sound setup
+        let audioCtx;
+        function playSound() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume();
+            }
+            // Add sound playback logic here
+        }
+    </script>
+</body>
+</html>

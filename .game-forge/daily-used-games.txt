@@ -1,0 +1,10 @@
+a 2D physics sandbox where you build vehicles and machines
+a battle royale against 20 bots on a shrinking map
+a card battler against AI opponents with deckbuilding
+a city builder with zoning, money, population and disasters
+a detective game where you solve cases from clues
+a factory automation game with belts, machines and goals
+a farming sim with seasons, crops, animals and a market
+a full platformer with 15+ handcrafted levels, checkpoints and a final boss
+a god-game sandbox with terrain, followers and miracles
+a metroidvania-lite with abilities, secrets and a map

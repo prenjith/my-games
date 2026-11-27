@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Habit Tracker</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #121212; color: #fff; }
+        canvas { display: block; margin: 0 auto; background: #1e1e1e; }
+        #title { text-align: center; padding: 20px; font-size: 2.5em; }
+        #stats { text-align: center; margin: 20px 0; font-size: 1.2em; }
+        .button { padding: 10px 20px; font-size: 1em; margin: 10px; border: none; border-radius: 8px; background: #333; cursor: pointer; }
+        .button:hover { background: #555; }
+    </style>
+</head>
+<body>
+    <div id="title">Habit Tracker</div>
+    <canvas id="game"></canvas>
+    <div id="stats"></div>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        let level = 1;
+        let streak = 0;
+        let score = 0;
+        let audioCtx;
+        let audioBuffer;
+        
+        // Load sound
+        const audio = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+        
+        document.addEventListener('click', () => {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume();
+            }
+            if (audioBuffer) {
+                const source = audioCtx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(audioCtx.destination);
+                source.start();
+            }
+        });
+        
+        // Game loop
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw stats
+            ctx.fillStyle = '#555';
+            ctx.font = '20px sans-serif';
+            ctx.fillText(`Level: ${level} | Streak: ${streak} | Score: ${score}`, 20, 40);
+            
+            // Draw progress bar
+            const barWidth = canvas.width - 40;
+            const barHeight = 30;
+            const barX = 20;
+            const barY = canvas.height - barHeight - 20;
+            
+            ctx.fillStyle = '#4caf50';
+            ctx.fillRect(barX, barY, barWidth * (score / 100), barHeight);
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Start game
+        document.getElementById('title').addEventListener('click', () => {
+            document.getElementById('title').style.display = 'none';
+            gameLoop();
+            
+            // Simulate habit tracking
+            setInterval(() => {
+                score += 10;
+                streak += 1;
+                if (streak >= 10) {
+                    level += 1;
+                    streak = 0;
+                }
+                updateStats();
+            }, 2000);
+        });
+        
+        function updateStats() {
+            document.getElementById('stats').innerText = `Score: ${score} | Streak: ${streak} | Level: ${level}`;
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

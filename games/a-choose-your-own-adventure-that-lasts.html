@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Choose-Your-Own-Adventure That Lasts 30 Seconds</title>
+<style>
+  :root{
+    --bg1:#f6efe3;
+    --bg2:#efe4d2;
+    --card:#fffdf8;
+    --ink:#241f1a;
+    --muted:#8a8175;
+    --line:#e8dfd0;
+    --accent:#e0533d;
+    --accent-soft:#fff2ee;
+    --green:#3f7d5a;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:radial-gradient(120% 120% at 50% 0%, var(--bg1), var(--bg2));
+    display:grid;
+    place-items:center;
+    padding:24px 16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    width:100%;
+    max-width:620px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:22px;
+    box-shadow:0 24px 60px -24px rgba(60,40,20,.35), 0 2px 0 rgba(255,255,255,.8) inset;
+    padding:clamp(22px,4vw,36px);
+    position:relative;
+    overflow:hidden;
+  }
+  h1{
+    margin:0 0 6px;
+    font-size:clamp(21px,4.6vw,30px);
+    line-height:1.12;
+    letter-spacing:-0.02em;
+    font-weight:800;
+  }
+  .how{
+    margin:0 0 20px;
+    font-size:14px;
+    color:var(--muted);
+    line-height:1.4;
+  }
+  .timer{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:7px;
+  }
+  .timer .lbl{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:700;
+  }
+  .timer .num{
+    font-variant-numeric:tabular-nums;
+    font-weight:800;
+    font-size:15px;
+    color:var(--green);
+    transition:color .2s;
+  }
+  .timer .num.low{color:var(--accent);}
+  .bar{
+    height:7px;
+    border-radius:99px;
+    background:#efe8db;
+    overflow:hidden;
+    margin-bottom:24px;
+  }
+  .bar > i{
+    display:block;
+    height:100%;
+    width:100%;
+    border-radius:99px;
+    background:linear-gradient(90deg,var(--green),#6fae86);
+    transition:background .3s;
+  }
+  .bar > i.low{background:linear-gradient(90deg,#e0533d,#f08a4b);}
+  .story{
+    font-size:clamp(17px,2.7vw,20px);
+    line-height:1.6;
+    min-height:104px;
+    margin:0 0 22px;
+    color:var(--ink);
+  }
+  .fade{animation:fade .35s ease both;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .choices{display:grid;gap:10px;}
+  button.choice{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    width:100%;
+    text-align:left;
+    font:inherit;
+    font-size:15.5px;
+    color:var(--ink);
+    background:#fff;
+    border:1.5px solid var(--line);
+    border-radius:13px;
+    padding:13px 15px;
+    cursor:pointer;
+    transition:transform .12s ease,border-color .15s ease,background .15s ease,box-shadow .15s ease;
+  }
+  button.choice:hover{
+    border-color:var(--accent);
+    background:var(--accent-soft);
+    transform:translateX(4px);
+    box-shadow:0 6px 16px -12px rgba(224,83,61,.9);
+  }
+  button.choice:active{transform:translateX(2px) scale(.995);}
+  button.choice:focus-visible{outline:3px solid rgba(224,83,61,.35);outline-offset:2px;}
+  .key{
+    flex:0 0 auto;
+    width:23px;height:23px;
+    display:grid;place-items:center;
+    border-radius:7px;
+    background:#f3ecdf;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:800;
+  }
+  button.choice:hover .key{background:#fbe0d8;color:var(--accent);}
+  .ending-title{
+    font-size:clamp(19px,4vw,25px);
+    font-weight:800;
+    letter-spacing:-0.02em;
+    margin:0 0 10px;
+    color:var(--accent);
+    animation:fade .4s ease both;
+  }
+  .stats{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:20px 0 22px;
+  }
+  .pill{
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--muted);
+    background:#f4eee3;
+    border:1px solid var(--line);
+    border-radius:99px;
+    padding:6px 12px;
+  }
+  .again{
+    font:inherit;
+    font-weight:700;
+    font-size:15px;
+    color:#fff;
+    background:var(--accent);
+    border:none;
+    border-radius:13px;
+    padding:13px 22px;
+    cursor:pointer;
+    transition:transform .12s ease,box-shadow .15s ease,background .15s ease;
+    box-shadow:0 10px 22px -12px rgba(224,83,61,.9);
+  }
+  .again:hover{background:#cf4834;transform:translateY(-1px);}
+  .again:active{transform:translateY(0) scale(.99);}
+  .again:focus-visible{outline:3px solid rgba(224,83,61,.35);outline-offset:3px;}
+  .foot{
+    margin-top:22px;
+    font-size:11.5px;
+    color:#b3a998;
+    text-align:center;
+    letter-spacing:.02em;
+  }
+  .hidden{display:none !important;}
+  @media (prefers-reduced-motion:reduce){
+    .fade,.ending-title{animation:none;}
+    button.choice,.again{transition:none;}
+  }
+</style>
+</head>
+<body>
+  <main class="card" aria-live="polite">
+    <h1>A Choose-Your-Own-Adventure That Lasts 30 Seconds</h1>
+    <p class="how">You are a mayfly. Pick a choice to move the story. The clock does not pause.</p>
+
+    <div class="timer">
+      <span class="lbl">Time left</span>
+      <span class="num" id="num">30.0s</span>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+
+    <div id="storyArea">
+      <p class="story" id="story">You hatch on a riverbank, wings still wet. The sun is warm and everything is new. What's the first thing you do?</p>
+      <div class="choices" id="choices"></div>
+    </div>
+
+    <p class="foot">One tiny life. Make it count.</p>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORY = {
+    start: {
+      text: "You hatch on a riverbank, wings still wet. The sun is warm and everything is new. What's the first thing you do?",
+      choices: [
+        { label: "Fly toward the light", to: "light" },
+        { label: "Say hello to a fish", to: "fish" },
+        { label: "Find someone to love", to: "mate" },
+        { label: "Just vibe", to: "vibe" }
+      ]
+    },
+    light: {
+      text: "A porch light glows across the water. It is the most beautiful thing you have ever seen. Moths speak of it in whispers.",
+      choices: [
+        { label: "Touch it", to: "zap" },
+        { label: "Admire it from a distance", to: "admire" }
+      ]
+    },
+    zap: {
+      ending: true,
+      title: "Gone in a Flash",
+      text: "ZAP. You lived fast, died bright, and briefly outshone the moon. Honestly? Not a bad way to go."
+    },
+    admire: {
+      text: "You hover, warm and dazzled. Some things are better loved from afar. You feel briefly, profoundly wise.",
+      choices: [{ label: "Now what?", to: "crossroads" }]
+    },
+    fish: {
+      text: "A trout surfaces. \"Hello, small friend,\" it says. \"You look... delicious.\"",
+      choices: [
+        { label: "Swim away fast", to: "swimaway" },
+        { label: "Try to negotiate", to: "negotiate" }
+      ]
+    },
+    swimaway: {
+      text: "You zig, you zag, you live. Your tiny heart is pounding. This is what it means to be alive.",
+      choices: [{ label: "Keep going", to: "crossroads" }]
+    },
+    negotiate: {
+      text: "\"I have only seconds to live,\" you say. The trout pauses, then nods. \"Respect. Go in peace.\"",
+      choices: [{ label: "Thank the trout", to: "crossroads" }]
+    },
+    mate: {
+      text: "You spot another mayfly. They also have seconds to live. There is something unbearably romantic about that.",
+      choices: [
+        { label: "Propose immediately", to: "propose" },
+        { label: "Play it cool", to: "cool" }
+      ]
+    },
+    propose: {
+      ending: true,
+      title: "A Beautiful Blur",
+      text: "You find love in the time it takes to blink. Your legacy will drift downriver long after you are gone."
+    },
+    cool: {
+      text: "You play it cool. You are, in fact, too cool. They fly off to live their best remaining seconds without you.",
+      choices: [{ label: "Oh well", to: "crossroads" }]
+    },
+    vibe: {
+      text: "You settle onto a leaf. The river hums. The sun is perfect. You have achieved mayfly enlightenment.",
+      choices: [
+        { label: "Stay a while", to: "enlightened" },
+        { label: "Share the peace", to: "share" }
+      ]
+    },
+    enlightened: {
+      ending: true,
+      title: "Perfectly Still",
+      text: "You spend your final moments utterly at peace. The river carries your calm downstream. Namaste, tiny friend."
+    },
+    share: {
+      text: "You wave another mayfly over. Together you watch the water. Two small lives, one very good view.",
+      choices: [{ label: "The end", to: "company" }]
+    },
+    company: {
+      ending: true,
+      title: "Good Company",
+      text: "You are not alone at the end. That's more than most mayflies get. The sun sets on a life well lived."
+    },
+    crossroads: {
+      text: "The river hums beneath you. The light is fading. Seconds left. What matters most?",
+      choices: [
+        { label: "Love", to: "worthit" },
+        { label: "Glory", to: "legend" },
+        { label: "Peace", to: "enlightened" }
+      ]
+    },
+    worthit: {
+      ending: true,
+      title: "Worth It",
+      text: "You spend your last seconds loving fiercely. Time is short; love does not have to be."
+    },
+    legend: {
+      ending: true,
+      title: "A Legend",
+      text: "You perform a flawless barrel roll. A frog sees it and is genuinely impressed. Your name will be whispered in ponds."
+    }
+  };
+
+  var DURATION = 30000;
+
+  var numEl = document.getElementById("num");
+  var barEl = document.getElementById("bar");
+  var storyEl = document.getElementById("story");
+  var choicesEl = document.getElementById("choices");
+
+  var current = "start";
+  var running = false;
+  var ended = false;
+  var deadline = 0;
+  var rafId = 0;
+  var choicesMade = 0;
+  var lastNode = null;
+
+  var ac = null;
+  function initAudio() {
+    try {
+      if (!ac) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) ac = new Ctx();
+      }
+      if (ac && ac.state === "suspended") {
+        ac.resume().catch(function () {});
+      }
+    } catch (e) {
+      ac = null;
+    }
+  }
+  function beep(freq, dur, vol) {
+    if (!ac || ac.state !== "running") return;
+    try {
+      var o = ac.createOscillator();
+      var g = ac.createGain();
+      o.type = "sine";
+      o.frequency.value = freq;
+      var t = ac.currentTime;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start(t);
+      o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+
+  function setStoryText(text) {
+    storyEl.textContent = text;
+    storyEl.classList.remove("fade");
+    void storyEl.offsetWidth;
+    storyEl.classList.add("fade");
+  }
+
+  function clearChoices() {
+    choicesEl.innerHTML = "";
+  }
+
+  function makeChoiceButton(label, index) {
+    var b = document.createElement("button");
+    b.className = "choice";
+    b.type = "button";
+    b.setAttribute("data-index", String(index));
+    var k = document.createElement("span");
+    k.className = "key";
+    k.textContent = String(index + 1);
+    var t = document.createElement("span");
+    t.textContent = label;
+    b.appendChild(k);
+    b.appendChild(t);
+    b.addEventListener("click", function () {
+      initAudio();
+      selectChoice(index);
+    });
+    return b;
+  }
+
+  function renderNode(node) {
+    lastNode = node;
+    setStoryText(node.text);
+    clearChoices();
+    if (!node.choices) return;
+    for (var i = 0; i < node.choices.length; i++) {
+      choicesEl.appendChild(makeChoiceButton(node.choices[i].label, i));
+    }
+  }
+
+  function selectChoice(index) {
+    if (!running || ended) return;
+    var node = STORY[current];
+    if (!node || !node.choices || !node.choices[index]) return;
+    var choice = node.choices[index];
+    choicesMade++;
+    beep(560 + Math.random() * 60, 0.08, 0.05);
+    current = choice.to;
+    var next = STORY[current];
+    if (!next) return;
+    if (next.ending) {
+      finishEnding(next);
+    } else {
+      renderNode(next);
+    }
+  }
+
+  function finishEnding(node) {
+    running = false;
+    ended = true;
+    cancelAnimationFrame(rafId);
+    numEl.classList.remove("low");
+    barEl.classList.remove("low");
+    setStoryText("");
+    clearChoices();
+    storyEl.classList.add("hidden");
+
+    var title = document.createElement("div");
+    title.className = "ending-title";
+    title.textContent = node.title;
+    title.id = "endTitle";
+
+    var body = document.createElement("p");
+    body.className = "story fade";
+    body.textContent = node.text;
+
+    var stats = document.createElement("div");
+    stats.className = "stats";
+    var pill1 = document.createElement("span");
+    pill1.className = "pill";
+    pill1.textContent = "Choices made: " + choicesMade;
+    var pill2 = document.createElement("span");
+    pill2.className = "pill";
+    pill2.textContent = "Life span: " + Math.max(1, Math.round((DURATION - remainingMs()) / 100) / 10) + "s";
+    stats.appendChild(pill1);
+    stats.appendChild(pill2);
+
+    var again = document.createElement("button");
+    again.className = "again";
+    again.type = "button";
+    again.textContent = "Live again";
+    again.addEventListener("click", function () {
+      initAudio();
+      startRun();
+    });
+
+    storyEl.parentNode.insertBefore(title, storyEl.nextSibling);
+    title.parentNode.insertBefore(body, title.nextSibling);
+    body.parentNode.insertBefore(stats, body.nextSibling);
+    stats.parentNode.insertBefore(again, stats.nextSibling);
+
+    beep(392, 0.18, 0.06);
+    setTimeout(function () { beep(523, 0.22, 0.05); }, 110);
+  }
+
+  function timeUp() {
+    running = false;
+    ended = true;
+    cancelAnimationFrame(rafId);
+    clearChoices();
+    storyEl.classList.add("hidden");
+
+    var title = document.createElement("div");
+    title.className = "ending-title";
+    title.textContent = "Out of Time";
+    title.id = "endTitle";
+
+    var body = document.createElement("p");
+    body.className = "story fade";
+    body.textContent = "Thirty seconds. That was your whole life, and you spent it deciding. The river keeps flowing without you.";
+
+    var stats = document.createElement("div");
+    stats.className = "stats";
+    var pill = document.createElement("span");
+    pill.className = "pill";
+    pill.textContent = "Choices made: " + choicesMade;
+    stats.appendChild(pill);
+
+    var again = document.createElement("button");
+    again.className = "again";
+    again.type = "button";
+    again.textContent = "Live again";
+    again.addEventListener("click", function () {
+      initAudio();
+      startRun();
+    });
+
+    storyEl.parentNode.insertBefore(title, storyEl.nextSibling);
+    title.parentNode.insertBefore(body, title.nextSibling);
+    body.parentNode.insertBefore(stats, body.nextSibling);
+    stats.parentNode.insertBefore(again, stats.nextSibling);
+
+    beep(196, 0.4, 0.05);
+  }
+
+  function remainingMs() {
+    return Math.max(0, deadline - performance.now());
+  }
+
+  function tick() {
+    if (!running) return;
+    var rem = remainingMs();
+    var frac = rem / DURATION;
+    barEl.style.width = (frac * 100) + "%";
+    numEl.textContent = (rem / 1000).toFixed(1) + "s";
+    var low = rem <= 10000;
+    numEl.classList.toggle("low", low);
+    barEl.classList.toggle("low", low);
+    if (rem <= 0) {
+      timeUp();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function clearEndingDom() {
+    var et = document.getElementById("endTitle");
+    var card = storyEl.parentNode;
+    var kids = card.querySelectorAll(".ending-title, .stats, .again");
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].parentNode) kids[i].parentNode.removeChild(kids[i]);
+    }
+    var extraStories = card.querySelectorAll("p.story");
+    for (var j = 0; j < extraStories.length; j++) {
+      if (extraStories[j] !== storyEl) extraStories[j].parentNode.removeChild(extraStories[j]);
+    }
+    if (et && et.parentNode) et.parentNode.removeChild(et);
+  }
+
+  function startRun() {
+    clearEndingDom();
+    storyEl.classList.remove("hidden");
+    current = "start";
+    choicesMade = 0;
+    ended = false;
+    running = true;
+    deadline = performance.now() + DURATION;
+    numEl.textContent = "30.0s";
+    numEl.classList.remove("low");
+    barEl.style.width = "100%";
+    barEl.classList.remove("low");
+    renderNode(STORY.start);
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    initAudio();
+    if (ended) {
+      if (e.key === "r" || e.key === "R" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        startRun();
+      }
+      return;
+    }
+    if (!running) return;
+    var n = parseInt(e.key, 10);
+    if (!isNaN(n) && n >= 1 && n <= 9) {
+      e.preventDefault();
+      selectChoice(n - 1);
+    }
+  });
+
+  document.addEventListener("pointerdown", function () {
+    initAudio();
+  }, { passive: true });
+
+  startRun();
+})();
+</script>
+</body>
+</html>

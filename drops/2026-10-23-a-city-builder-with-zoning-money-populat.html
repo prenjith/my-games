@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'>
+    <title>City Builder</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; }
+        #title { text-align: center; margin: 20px; }
+        #game { display: none; margin: 20px; }
+        #status { text-align: center; margin: 20px; }
+        #banner { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f44336; color: #fff; padding: 10px 20px; border-radius: 6px; font-weight: bold; display: none; z-index: 10; }
+        .zone { width: 50px; height: 50px; margin: 2px; }
+        .residential { background: #4CAF50; }
+        .commercial { background: #FFA726; }
+        .industrial { background: #9C27B0; }
+        .park { background: #4CAF50; }
+        .disaster { background: #f44336; }
+    </style>
+</head>
+<body>
+    <div id='title'>
+        <h1>City Builder</h1>
+        <button onclick="startGame()">Start Game</button>
+    </div>
+    <div id='game'>
+        <div id='status'>Money: $0 | Population: 0</div>
+        <div id='banner'></div>
+        <div id='grid' style='display: grid; grid-template-columns: repeat(10, 52px); grid-gap: 2px;'></div>
+        <div>
+            <button onclick="placeZone('residential')">Residential</button>
+            <button onclick="placeZone('commercial')">Commercial</button>
+            <button onclick="placeZone('industrial')">Industrial</button>
+            <button onclick="placeZone('park')">Park</button>
+        </div>
+    </div>
+    <script>
+        let money = 0;
+        let population = 0;
+        let disasters = 0;
+        const grid = document.getElementById('grid');
+        const status = document.getElementById('status');
+        const banner = document.getElementById('banner');
+        const game = document.getElementById('game');
+        const title = document.getElementById('title');
+        let bannerTimer;
+
+        function showBanner(message) {
+            banner.textContent = message;
+            banner.style.display = 'block';
+            clearTimeout(bannerTimer);
+            bannerTimer = setTimeout(() => { banner.style.display = 'none'; }, 2500);
+        }
+        
+        function startGame() {
+            title.style.display = 'none';
+            game.style.display = 'block';
+            grid.innerHTML = '';
+            money = 0;
+            population = 0;
+            disasters = 0;
+            clearTimeout(bannerTimer);
+            banner.textContent = '';
+            banner.style.display = 'none';
+            status.textContent = `Money: $${money} | Population: ${population}`;
+            
+            // Initialize grid
+            for (let i = 0; i < 100; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'zone';
+                cell.dataset.type = 'empty';
+                cell.addEventListener('click', () => placeZone('empty'));
+                grid.appendChild(cell);
+            }
+        }
+        
+        function placeZone(type) {
+            const cells = Array.from(grid.children);
+            const emptyCells = cells.filter(c => c.dataset.type === 'empty');
+            
+            if (emptyCells.length === 0) return;
+            
+            const cell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            cell.dataset.type = type;
+            cell.className = `zone ${type}`;
+            
+            // Update stats
+            if (type === 'residential') {
+                population += 10;
+                status.textContent = `Money: $${money} | Population: ${population}`;
+            } else if (type === 'commercial') {
+                money += 50;
+                status.textContent = `Money: $${money} | Population: ${population}`;
+            } else if (type === 'industrial') {
+                money += 100;
+                status.textContent = `Money: $${money} | Population: ${population}`;
+            } else if (type === 'park') {
+                population += 5;
+                status.textContent = `Money: $${money} | Population: ${population}`;
+            }
+            
+            // Check for disasters
+            if (disasters < 3 && Math.random() < 0.2) {
+                setTimeout(() => {
+                    const disasterCell = cells[Math.floor(Math.random() * cells.length)];
+                    disasterCell.className = 'zone disaster';
+                    disasterCell.dataset.type = 'disaster';
+                    disasters++;
+                    showBanner('Disaster! Lose 50% population!');
+                    population = Math.floor(population * 0.5);
+                    status.textContent = `Money: $${money} | Population: ${population}`;
+                }, 500);
+            }
+        }
+        
+        // Sound handling
+        let audioCtx;
+        function playSound(url) {
+            if (audioCtx === undefined) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume();
+            }
+            const audio = new Audio(url);
+            audio.play();
+        }
+    </script>
+</body>
+</html>

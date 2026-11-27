@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Shadow Puppet Theater</title>
+    <style>
+        body { display: flex; flex-direction: column; align-items: center; font-family: monospace; margin: 0; }
+        canvas { border: 2px solid #333; background: #111; margin-top: 20px; }
+        #instructions { margin-bottom: 10px; font-size: 1.2em; color: #0f0; }
+    </style>
+</head>
+<body>
+    <h1>Shadow Puppet Theater</h1>
+    <div id="instructions">Move the puppet with mouse or arrow keys</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 600;
+        canvas.height = 400;
+        
+        // Puppet shape (simple polygon)
+        const puppet = { 
+            points: [[150, 100], [200, 150], [150, 200], [100, 150]],
+            color: '#ff4444',
+            shadowColor: '#880000',
+            shadowOpacity: 0.5
+        };
+        
+        // Sound setup
+        let audioCtx;
+        let soundBuffer;
+        const soundSource = new Audio();
+        soundSource.src = 'data:audio/wave;base64,UklGRlQAAABXQVZFZm10IBAAAAABAAEAKAAuAAAJcQAA'; // Silent fallback
+        
+        // Resume audio context on user interaction
+        document.addEventListener('pointerdown', () => {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            audioCtx.resume();
+        });
+        
+        // Draw shadow puppet
+        function drawShadow() {
+            ctx.save();
+            ctx.globalAlpha = puppet.shadowOpacity;
+            ctx.fillStyle = puppet.shadowColor;
+            
+            // Draw shadow as inverted polygon
+            ctx.beginPath();
+            ctx.moveTo(puppet.points[0][0], puppet.points[0][1]);
+            for (let i = 1; i < puppet.points.length; i++) {
+                ctx.lineTo(puppet.points[i][0], puppet.points[i][1]);
+            }
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw light source (optional)
+            ctx.fillStyle = '#00ff00';
+            ctx.beginPath();
+            ctx.arc(50, 50, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // Draw main puppet
+        function drawPuppet() {
+            ctx.save();
+            ctx.fillStyle = puppet.color;
+            
+            ctx.beginPath();
+            ctx.moveTo(puppet.points[0][0], puppet.points[0][1]);
+            for (let i = 1; i < puppet.points.length; i++) {
+                ctx.lineTo(puppet.points[i][0], puppet.points[i][1]);
+            }
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // Update puppet position
+        let puppetX = 300;
+        let puppetY = 200;
+        
+        function updatePuppet(x, y) {
+            puppet.points = [
+                [x, y],
+                [x+50, y+50],
+                [x, y+100],
+                [x-50, y+50]
+            ];
+        }
+        
+        // Handle mouse movement
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            updatePuppet(x, y);
+            draw();
+        });
+        
+        // Handle keyboard input
+        document.addEventListener('keydown', e => {
+            const speed = 5;
+            if (e.key === 'ArrowUp') puppetY -= speed;
+            if (e.key === 'ArrowDown') puppetY += speed;
+            if (e.key === 'ArrowLeft') puppetX -= speed;
+            if (e.key === 'ArrowRight') puppetX += speed;
+            updatePuppet(puppetX, puppetY);
+            draw();
+        });
+        
+        // Main draw function
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawShadow();
+            drawPuppet();
+        }
+        
+        // Initial draw
+        draw();
+    </script>
+</body>
+</html>

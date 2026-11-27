@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>JSON Formatter & Tree Explorer</title>
+    <style>
+        body { font-family: 'Courier New', monospace; background: #111; color: #0f0; margin: 0; }
+        #title { text-align: center; padding: 30px; font-size: 3em; }
+        #toolbar { display: flex; justify-content: center; margin: 20px; }
+        #toolbar button { margin: 0 10px; padding: 10px 20px; font-size: 1em; }
+        #input { width: 80%; margin: 20px auto; padding: 15px; font-size: 1.2em; border: 2px solid #0f0; border-radius: 5px; } 
+        #output { white-space: pre; word-wrap: break-word; padding: 15px; border: 2px solid #0f0; border-radius: 5px; }
+        .node { margin-left: 20px; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <div id="title">JSON Formatter & Tree Explorer</div>
+    <div id="toolbar">
+        <button data-mode="format" onclick="runMode('format')">Format</button>
+        <button data-mode="validate" onclick="runMode('validate')">Validate</button>
+        <button data-mode="explore" onclick="runMode('explore')">Explore</button>
+    </div>
+    <textarea id="input" placeholder="Paste JSON here..."></textarea>
+    <div id="output"></div>
+
+    <script>
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = AudioContextClass ? new AudioContextClass() : null;
+        let isPlaying = false;
+        let currentMode = 'format';
+
+        function playSound() {
+            if (!audioCtx || isPlaying) return;
+            audioCtx.resume().then(() => {
+                isPlaying = true;
+                // Add sound effects here
+            }).catch(() => {});
+        }
+
+        function showError(message) {
+            const output = document.getElementById('output');
+            output.innerHTML = '';
+            const div = document.createElement('div');
+            div.className = 'error';
+            div.textContent = `Error: ${message}`;
+            output.appendChild(div);
+        }
+
+        function formatJSON() {
+            try {
+                const input = document.getElementById('input').value;
+                const parsed = JSON.parse(input);
+                const formatted = JSON.stringify(parsed, null, 2);
+                document.getElementById('output').textContent = formatted;
+                playSound();
+            } catch (e) {
+                showError(e.message);
+            }
+        }
+
+        function validateJSON() {
+            try {
+                const input = document.getElementById('input').value;
+                JSON.parse(input);
+                document.getElementById('output').textContent = "✅ Valid JSON";
+                playSound();
+            } catch (e) {
+                showError(e.message);
+            }
+        }
+
+        function exploreJSON() {
+            try {
+                const input = document.getElementById('input').value;
+                const parsed = JSON.parse(input);
+                const output = document.getElementById('output');
+                output.innerHTML = '';
+                renderTree(parsed, output, 0);
+                playSound();
+            } catch (e) {
+                showError(e.message);
+            }
+        }
+
+        function formatValue(value) {
+            if (typeof value === 'string') return JSON.stringify(value);
+            if (value === null) return 'null';
+            return String(value);
+        }
+
+        function renderTree(obj, container, depth) {
+            if (obj === null || typeof obj !== 'object') {
+                const leaf = document.createElement('div');
+                leaf.className = 'node';
+                leaf.style.marginLeft = `${depth * 20}px`;
+                leaf.textContent = formatValue(obj);
+                container.appendChild(leaf);
+                return;
+            }
+
+            const entries = Array.isArray(obj)
+                ? obj.map((value, index) => [index, value])
+                : Object.keys(obj).map(key => [key, obj[key]]);
+
+            if (entries.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'node';
+                empty.style.marginLeft = `${depth * 20}px`;
+                empty.textContent = Array.isArray(obj) ? '[]' : '{}';
+                container.appendChild(empty);
+                return;
+            }
+
+            entries.forEach(([key, value]) => {
+                const row = document.createElement('div');
+                row.className = 'node';
+                row.style.marginLeft = `${depth * 20}px`;
+
+                const label = document.createElement('span');
+                label.textContent = `${key}: `;
+                row.appendChild(label);
+
+                if (value !== null && typeof value === 'object') {
+                    const isArray = Array.isArray(value);
+                    const count = isArray ? value.length : Object.keys(value).length;
+                    const child = document.createElement('div');
+                    renderTree(value, child, depth + 1);
+                    child.style.display = 'none';
+
+                    const expandBtn = document.createElement('button');
+                    const collapsedText = isArray ? `▶ Array(${count})` : `▶ Object(${count})`;
+                    const expandedText = isArray ? `▼ Array(${count})` : `▼ Object(${count})`;
+                    expandBtn.textContent = collapsedText;
+
+                    let expanded = false;
+                    expandBtn.onclick = () => {
+                        expanded = !expanded;
+                        child.style.display = expanded ? '' : 'none';
+                        expandBtn.textContent = expanded ? expandedText : collapsedText;
+                    };
+
+                    row.appendChild(expandBtn);
+                    container.appendChild(row);
+                    container.appendChild(child);
+                } else {
+                    label.textContent += formatValue(value);
+                    container.appendChild(row);
+                }
+            });
+        }
+
+        function toggleMode(mode) {
+            currentMode = mode;
+            const buttons = document.getElementById('toolbar').querySelectorAll('button');
+            buttons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+            document.getElementById('input').placeholder = 'Paste JSON here...';
+        }
+
+        function runMode(mode) {
+            toggleMode(mode);
+            if (mode === 'format') {
+                formatJSON();
+            } else if (mode === 'validate') {
+                validateJSON();
+            } else {
+                exploreJSON();
+            }
+        }
+
+        document.getElementById('input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runMode(currentMode);
+            }
+        });
+    </script>
+</body>
+</html>

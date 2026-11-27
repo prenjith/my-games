@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Balance a Spinning Plate</title>
+    <style>
+        html, body { margin: 0; overflow: hidden; }
+        canvas { display: block; background: #111; }
+        #instructions {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            font-family: monospace;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div id="instructions">
+        <h1>Balance a Spinning Plate</h1>
+        <p>Move mouse or press arrow keys to keep the plate balanced</p>
+    </div>
+    <canvas id="game"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        let plateRadius = 100;
+        let plateX = width/2;
+        let plateY = height/2;
+        let angle = 0;
+        let angularVelocity = 0;
+        let angularAcceleration = 0;
+        let tilt = 0;
+        let tiltVelocity = 0;
+        let tiltAcceleration = 0;
+        let isGameOver = false;
+        let score = 0;
+        let lastTime = 0;
+        let audioCtx;
+        let crashSound;
+
+        document.addEventListener('pointermove', e => {
+            if (isGameOver) return;
+            const dx = e.clientX - width/2;
+            const dy = e.clientY - height/2;
+            angularAcceleration = -0.001 * dx;
+            tiltAcceleration = 0.0005 * dy;
+        });
+
+        document.addEventListener('keydown', e => {
+            if (isGameOver) return;
+            if (e.key === 'ArrowLeft') angularAcceleration = -0.002;
+            if (e.key === 'ArrowRight') angularAcceleration = 0.002;
+        });
+
+        function resetGame() {
+            angularVelocity = 0;
+            tiltVelocity = 0;
+            angle = Math.random() * Math.PI * 2;
+            plateX = width/2;
+            plateY = height/2;
+            isGameOver = false;
+            score = 0;
+        }
+
+        function createAudioContext() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            crashSound = audioCtx.createBufferSource();
+            crashSound.buffer = audioCtx.createBuffer(1, 1, 22050);
+            crashSound.buffer.getChannelData(0)[0] = 0.5;
+            crashSound.connect(audioCtx.destination);
+        }
+
+        function playCrashSound() {
+            if (!audioCtx) createAudioContext();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => {
+                    crashSound.start();
+                });
+            } else {
+                crashSound.start();
+            }
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const delta = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            if (!isGameOver) {
+                angularAcceleration *= 0.9;
+                tiltAcceleration *= 0.9;
+
+                angularVelocity += angularAcceleration * delta;
+                tiltVelocity += tiltAcceleration * delta;
+
+                angle += angularVelocity * delta;
+                tilt += tiltVelocity * delta;
+
+                // Check for collision
+                const plateBottom = plateY + plateRadius;
+                const plateTop = plateY - plateRadius;
+                const plateLeft = plateX - plateRadius;
+                const plateRight = plateX + plateRadius;
+
+                // Simple gravity simulation
+                if (plateBottom > height - 50) {
+                    isGameOver = true;
+                    playCrashSound();
+                    score = Math.floor(delta * 1000);
+                }
+
+                // Draw plate
+                ctx.save();
+                ctx.translate(plateX, plateY);
+                ctx.rotate(angle);
+                ctx.fillStyle = '#4CAF50';
+                ctx.beginPath();
+                ctx.arc(0, 0, plateRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Draw center dot
+                ctx.beginPath();
+                ctx.arc(plateX, plateY, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff';
+                ctx.fill();
+
+                // Draw score
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px monospace';
+                ctx.fillText(`Time: ${score}ms`, 20, 40);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        resetGame();
+        gameLoop();
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

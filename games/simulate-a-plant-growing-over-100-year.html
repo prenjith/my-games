@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Simulate a Plant Growing Over 100 Years</title>
+    <style>
+        body {
+            margin: 0;
+            background: #000;
+            color: #0f0;
+            font-family: monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+        }
+        canvas {
+            border: 2px solid #0f0;
+            background: #111;
+        }
+        #instructions {
+            margin-top: 20px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <h1>Simulate a Plant Growing Over 100 Years</h1>
+    <div id="instructions">Click to water and watch the plant grow over time</div>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth * 0.8;
+        canvas.height = window.innerHeight * 0.8;
+        
+        let plant = {
+            age: 0,
+            height: 10,
+            width: 10,
+            growthRate: 0.1,
+            watered: 0
+        };
+        
+        let audioCtx;
+        let waterSound;
+        
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            waterSound = new Audio('https://raw.githubusercontent.com/yourusername/sounds/main/water.mp3');
+            waterSound.context = audioCtx;
+        }
+        
+        function resumeAudio() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+        
+        document.addEventListener('pointerdown', resumeAudio);
+        document.addEventListener('keydown', resumeAudio);
+        
+        function drawPlant() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw soil
+            ctx.fillStyle = '#444';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+            
+            // Draw plant
+            ctx.fillStyle = '#0f0';
+            ctx.beginPath();
+            ctx.moveTo(canvas.width/2, canvas.height - 50);
+            for (let i = 0; i < 10; i++) {
+                const y = canvas.height - 50 - (plant.height * (i/10));
+                const x = canvas.width/2 + (plant.width * (i/10));
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(canvas.width/2, canvas.height - 50 - plant.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw growth indicator
+            ctx.fillStyle = '#0ff';
+            ctx.font = '16px monospace';
+            ctx.fillText(`Age: ${plant.age.toFixed(1)} years`, 20, 30);
+        }
+        
+        function update() {
+            plant.age += plant.growthRate;
+            plant.height = Math.min(plant.height + (plant.watered * 0.01), 100);
+            plant.width = Math.min(plant.width + (plant.watered * 0.01), 100);
+            plant.watered = 0;
+            drawPlant();
+            requestAnimationFrame(update);
+        }
+        
+        canvas.addEventListener('click', () => {
+            plant.watered += 10;
+            if (waterSound) {
+                waterSound.play();
+            }
+        });
+        
+        // Start simulation
+        update();
+    </script>
+</body>
+</html>

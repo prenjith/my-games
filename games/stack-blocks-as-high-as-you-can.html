@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Stack Blocks as High as You Can!</title>
+    <style>
+        body { font-family: monospace; text-align: center; background: #000; color: #0f0; margin: 0; }
+        #game { width: 80vw; height: 80vh; border: 2px solid #0f0; margin: 20px auto; position: relative; }
+        .block {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #0f0;
+            border: 1px solid #0ff;
+            box-shadow: 0 0 5px #0ff;
+            user-select: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Stack Blocks as High as You Can!</h1>
+    <p>Click to place blocks; avoid tipping.</p>
+    <div id="game"></div>
+
+    <script>
+        const game = document.getElementById('game');
+        let blocks = [];
+        let gravity = 0.1;
+        let lastTime = 0;
+        let audioCtx;
+        let soundBuffer;
+
+        // Simple collision detection
+        function isColliding(a, b) {
+            return !(
+                a.y + a.height < b.y ||
+                b.y + b.height < a.y ||
+                a.x + a.width < b.x ||
+                b.x + b.width < a.x
+            );
+        }
+
+        // Create block
+        function createBlock(x, y) {
+            const block = document.createElement('div');
+            block.className = 'block';
+            block.style.left = x + 'px';
+            block.style.top = y + 'px';
+            game.appendChild(block);
+            return {
+                el: block,
+                x, y, width: 40, height: 40,
+                vx: (Math.random() - 0.5) * 2,
+                vy: 0,
+                isPlaced: false
+            };
+        }
+
+        // Handle user input
+        function handleInput() {
+            if (document.pointerLockElement === game || document.activeElement === game) {
+                const block = createBlock(200, 0);
+                blocks.push(block);
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Game loop
+        function gameLoop(now) {
+            const deltaTime = (now - lastTime) / 1000;
+            lastTime = now;
+
+            // Handle input
+            if (document.pointerLockElement === game || document.activeElement === game) {
+                const block = createBlock(200, 0);
+                blocks.push(block);
+            }
+
+            // Update physics
+            blocks.forEach(block => {
+                block.vy += gravity;
+                block.y += block.vy * deltaTime;
+                block.x += block.vx * deltaTime;
+
+                // Simple collision with bottom
+                if (block.y + block.height > game.clientHeight) {
+                    block.y = game.clientHeight - block.height;
+                    block.vy *= -0.5;
+                }
+
+                // Check for collisions with other blocks
+                blocks.forEach(other => {
+                    if (block !== other && !block.isPlaced && !other.isPlaced && isColliding(block, other)) {
+                        block.isPlaced = true;
+                        other.isPlaced = true;
+                        block.vy = 0;
+                        other.vy = 0;
+                    }
+                });
+            });
+
+            // Check for game over
+            if (blocks.some(block => block.y > game.clientHeight)) {
+                alert('Game Over!');
+                blocks = [];
+                game.innerHTML = '';
+                return;
+            }
+
+            // Render
+            blocks.forEach(block => {
+                block.el.style.left = block.x + 'px';
+                block.el.style.top = block.y + 'px';
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Sound handling
+        function playSound() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume();
+            }
+            // Simple tone (not actual sound, but demonstrates guard)
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.frequency.setValueAtTime(440, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        }
+
+        // Initialize
+        document.addEventListener('pointerlockchange', () => {
+            if (document.pointerLockElement === game) {
+                playSound();
+                requestAnimationFrame(gameLoop);
+            }
+        });
+        document.addEventListener('keydown', e => {
+            if (e.code === 'Space') {
+                playSound();
+                requestAnimationFrame(gameLoop);
+            }
+        });
+        document.addEventListener('click', () => {
+            playSound();
+            requestAnimationFrame(gameLoop);
+        });
+    </script>
+</body>
+</html>

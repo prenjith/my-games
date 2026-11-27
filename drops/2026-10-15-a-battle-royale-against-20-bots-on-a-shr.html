@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Battle Royale</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; overflow: hidden; }
+        #title { text-align: center; padding: 50px; background: #222; color: #0f0; font-size: 3em; }
+        #game { position: relative; width: 100vw; height: 100vh; box-sizing: border-box; border: 2px solid #444; }
+        .player, .bot { position: absolute; width: 40px; height: 40px; border-radius: 50%; }
+        .player { background: #00f; transform: translate(-50%, -50%); }
+        .bot { background: #f00; }
+        #score { position: absolute; top: 10px; left: 10px; color: #222; font-size: 2em; z-index: 2; }
+    </style>
+</head>
+<body>
+    <div id="title">Battle Royale</div>
+    <div id="game"></div>
+    <div id="score">Score: 0</div>
+
+    <script>
+        const game = document.getElementById('game');
+        const scoreEl = document.getElementById('score');
+        let score = 0;
+        let player = null;
+        let bots = [];
+        let mapSize = 100;
+        let audioCtx = null;
+        let isPlaying = false;
+        let rafId = null;
+        let lastTime = 0;
+        let musicInterval = null;
+        let noteIndex = 0;
+
+        const BOT_COUNT = 20;
+        const BOT_SIZE = 40;
+        const PLAYER_SPEED = 260;
+        const SHRINK_RATE = 10;
+        const MELODY = [261.63, 329.63, 392.0, 523.25];
+
+        const keys = { up: false, down: false, left: false, right: false };
+
+        function arenaWidth() {
+            return game.clientWidth;
+        }
+
+        function arenaHeight() {
+            return game.clientHeight;
+        }
+
+        function clamp(value, min, max) {
+            if (max < min) return min;
+            return Math.max(min, Math.min(max, value));
+        }
+
+        function createPlayer() {
+            const div = document.createElement('div');
+            div.className = 'player';
+            div.style.left = '0px';
+            div.style.top = '0px';
+            game.appendChild(div);
+            return div;
+        }
+
+        function createBot() {
+            const div = document.createElement('div');
+            div.className = 'bot';
+            div.style.left = '0px';
+            div.style.top = '0px';
+            game.appendChild(div);
+            return div;
+        }
+
+        function initGame() {
+            game.innerHTML = '';
+            score = 0;
+            scoreEl.textContent = `Score: ${score}`;
+            mapSize = 100;
+            game.style.width = `${mapSize}vw`;
+            game.style.height = `${mapSize}vh`;
+
+            const w = arenaWidth();
+            const h = arenaHeight();
+
+            player = { el: createPlayer(), x: w / 2, y: h / 2 };
+
+            bots = Array.from({ length: BOT_COUNT }, () => {
+                const speed = Math.random() * 90 + 45;
+                const angle = Math.random() * Math.PI * 2;
+                const x = Math.random() * Math.max(0, w - BOT_SIZE);
+                const y = Math.random() * Math.max(0, h - BOT_SIZE);
+                return {
+                    el: createBot(),
+                    x: x,
+                    y: y,
+                    dx: Math.cos(angle) * speed,
+                    dy: Math.sin(angle) * speed
+                };
+            });
+
+            isPlaying = true;
+            lastTime = 0;
+            document.addEventListener('keydown', handleKey);
+            document.addEventListener('keyup', handleKeyUp);
+            startMusic();
+            rafId = requestAnimationFrame(loop);
+        }
+
+        function handleKey(e) {
+            if (!isPlaying) return;
+            const dir = {
+                ArrowUp: 'up',
+                ArrowDown: 'down',
+                ArrowLeft: 'left',
+                ArrowRight: 'right'
+            }[e.key];
+            if (dir) {
+                keys[dir] = true;
+                if (e.preventDefault) e.preventDefault();
+            }
+        }
+
+        function handleKeyUp(e) {
+            const dir = {
+                ArrowUp: 'up',
+                ArrowDown: 'down',
+                ArrowLeft: 'left',
+                ArrowRight: 'right'
+            }[e.key];
+            if (dir) keys[dir] = false;
+        }
+
+        function loop(timestamp) {
+            if (!isPlaying) return;
+            const now = timestamp || 0;
+            const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0;
+            lastTime = now;
+
+            if (mapSize > 0) {
+                mapSize = Math.max(0, mapSize - SHRINK_RATE * dt);
+                game.style.width = `${mapSize}vw`;
+                game.style.height = `${mapSize}vh`;
+            }
+
+            const w = arenaWidth();
+            const h = arenaHeight();
+
+            updatePlayer(dt, w, h);
+
+            const survivors = [];
+            for (const bot of bots) {
+                if (bot.x < 0 || bot.y < 0 ||
+                    bot.x + BOT_SIZE > w || bot.y + BOT_SIZE > h) {
+                    bot.el.remove();
+                    score++;
+                    scoreEl.textContent = `Score: ${score}`;
+                    playSound();
+                    continue;
+                }
+
+                bot.x += bot.dx * dt;
+                bot.y += bot.dy * dt;
+
+                if (bot.x < 0) { bot.x = 0; bot.dx = Math.abs(bot.dx); }
+                if (bot.x + BOT_SIZE > w) { bot.x = Math.max(0, w - BOT_SIZE); bot.dx = -Math.abs(bot.dx); }
+                if (bot.y < 0) { bot.y = 0; bot.dy = Math.abs(bot.dy); }
+                if (bot.y + BOT_SIZE > h) { bot.y = Math.max(0, h - BOT_SIZE); bot.dy = -Math.abs(bot.dy); }
+
+                bot.el.style.left = `${bot.x}px`;
+                bot.el.style.top = `${bot.y}px`;
+                survivors.push(bot);
+            }
+            bots = survivors;
+
+            if (bots.length === 0 || mapSize <= 0) {
+                endGame();
+                return;
+            }
+
+            rafId = requestAnimationFrame(loop);
+        }
+
+        function updatePlayer(dt, w, h) {
+            let vx = 0;
+            let vy = 0;
+            if (keys.left) vx -= 1;
+            if (keys.right) vx += 1;
+            if (keys.up) vy -= 1;
+            if (keys.down) vy += 1;
+            if (vx !== 0 && vy !== 0) {
+                vx *= Math.SQRT1_2;
+                vy *= Math.SQRT1_2;
+            }
+
+            player.x += vx * PLAYER_SPEED * dt;
+            player.y += vy * PLAYER_SPEED * dt;
+
+            const half = 20;
+            player.x = clamp(player.x, half, Math.max(half, w - half));
+            player.y = clamp(player.y, half, Math.max(half, h - half));
+
+            player.el.style.left = `${player.x}px`;
+            player.el.style.top = `${player.y}px`;
+        }
+
+        function endGame() {
+            isPlaying = false;
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            stopMusic();
+            document.removeEventListener('keydown', handleKey);
+            document.removeEventListener('keyup', handleKeyUp);
+            scoreEl.textContent = `Score: ${score}` + (score >= BOT_COUNT ? ' - You Win!' : ' - Game Over');
+        }
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtor) return null;
+                try {
+                    audioCtx = new AudioCtor();
+                } catch (e) {
+                    return null;
+                }
+            }
+            try {
+                if (audioCtx.state === 'suspended' && audioCtx.resume) {
+                    audioCtx.resume();
+                }
+            } catch (e) { /* ignore audio resume failures */ }
+            return audioCtx;
+        }
+
+        function playTone(frequency, duration, type, volume) {
+            const ctx = ensureAudio();
+            if (!ctx || !ctx.createOscillator || !ctx.createGain) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const now = ctx.currentTime || 0;
+                osc.type = type || 'square';
+                osc.frequency.value = frequency;
+                gain.gain.value = volume;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                if (gain.gain.setValueAtTime) gain.gain.setValueAtTime(volume, now);
+                if (gain.gain.exponentialRampToValueAtTime) {
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                }
+                osc.start(now);
+                osc.stop(now + duration + 0.01);
+            } catch (e) { /* audio is optional */ }
+        }
+
+        function playSound() {
+            playTone(660, 0.12, 'square', 0.05);
+        }
+
+        function startMusic() {
+            stopMusic();
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            musicInterval = setInterval(() => {
+                if (!isPlaying) {
+                    stopMusic();
+                    return;
+                }
+                playTone(MELODY[noteIndex % MELODY.length], 0.12, 'triangle', 0.03);
+                noteIndex++;
+            }, 380);
+        }
+
+        function stopMusic() {
+            if (musicInterval !== null) {
+                clearInterval(musicInterval);
+                musicInterval = null;
+            }
+        }
+
+        // Start game on click
+        document.getElementById('title').addEventListener('click', () => {
+            document.getElementById('title').style.display = 'none';
+            initGame();
+        });
+    </script>
+</body>
+</html>

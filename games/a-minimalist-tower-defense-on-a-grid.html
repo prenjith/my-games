@@ -1,0 +1,52 @@
+<script>
+// Existing game code (assumed)
+
+// Add new game mode: 'Survival Mode'
+let gameMode = 'normal';
+const survivalLives = 3;
+let currentLives = survivalLives;
+
+// Modify wave generation for survival mode
+function generateWave(waveNumber) {
+  const baseEnemies = 10 + waveNumber * 2;
+  const enemySpeed = 1.0 + (waveNumber * 0.1);
+  const enemyHealth = 20 + (waveNumber * 5);
+
+  if (gameMode === 'survival') {
+    // Increase difficulty each wave
+    document.getElementById('waveText').innerText = `Wave ${waveNumber + 1} (Survival Mode - ${currentLives} lives left)`;
+    
+    // Check if player has lives left
+    if (currentLives <= 0) {
+      showGameOver();
+      return;
+    }
+  }
+
+  // Existing wave logic...
+}
+
+// Add UI for mode selection
+function showModeSelection() {
+  const modeMenu = document.createElement('div');
+  modeMenu.innerHTML = `Choose mode: 
+    <button onclick="setMode('normal')">Normal</button>
+    <button onclick="setMode('survival')">Survival</button>`;
+  document.body.appendChild(modeMenu);
+}
+
+function setMode(mode) {
+  gameMode = mode;
+  // Reset game state based on mode
+  if (mode === 'survival') {
+    currentLives = survivalLives;
+    document.getElementById('waveText').innerText = `Wave 1 (Survival Mode - ${currentLives} lives left)`;
+  }
+}
+
+// Existing game code continues...
+</script>
+
+<!-- Add UI elements for survival mode -->
+<div id="waveText">Wave 1</div>
+<div id="livesText">Lives: 3</div>

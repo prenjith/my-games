@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'>
+    <title>Bubble Wrap That Never Runs Out!</title>
+    <style>
+        body {
+            margin: 0;
+            background: #f0f8ff;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            text-align: center;
+            padding-top: 20px;
+        }
+        h1 {
+            color: #333;
+        }
+        #instructions {
+            margin: 20px;
+            font-size: 1.2em;
+            color: #555;
+        }
+        canvas {
+            border: 2px solid #333;
+            margin: 0 auto;
+            display: block;
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Bubble Wrap That Never Runs Out!</h1>
+    <div id="instructions">Click or tap to pop bubbles; they never run out!</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        
+        // Simple bubble class
+        class Bubble {
+            constructor() {
+                this.radius = Math.random() * 20 + 10;
+                this.x = Math.random() * (width - this.radius * 2) + this.radius;
+                this.y = Math.random() * (height - this.radius * 2) + this.radius;
+                this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                this.popped = false;
+            }
+            
+            draw() {
+                if (this.popped) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                    return;
+                }
+                
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+            
+            isClicked(x, y) {
+                return Math.hypot(this.x - x, this.y - y) < this.radius;
+            }
+        }
+        
+        // Game state
+        const bubbles = [];
+        let bubbleCount = 100;
+        let animationFrameId;
+        let audioCtx;
+        let clickSound;
+        
+        // Sound setup
+        function initSound() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            clickSound = audioCtx.createBufferSource();
+            const buffer = audioCtx.createBuffer(1, 1, 22050);
+            buffer.getChannelData(0)[0] = 0.5;
+            clickSound.buffer = buffer;
+            
+            // Resume context on user interaction
+            document.addEventListener('pointerdown', () => {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            });
+            
+            // Play sound when clicked
+            document.addEventListener('pointerdown', () => {
+                if (!audioCtx || audioCtx.state === 'suspended') return;
+                clickSound.connect(audioCtx.destination);
+                clickSound.start();
+            });
+        }
+        
+        // Game loop
+        function gameLoop() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Create new bubbles if needed
+            while (bubbles.length < bubbleCount) {
+                bubbles.push(new Bubble());
+            }
+            
+            // Update and draw bubbles
+            bubbles.forEach(bubble => {
+                bubble.draw();
+            });
+            
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize game
+        function init() {
+            initSound();
+            gameLoop();
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+        
+        // Start game
+        init();
+    </script>
+</body>
+</html>

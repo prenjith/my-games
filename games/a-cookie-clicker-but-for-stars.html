@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Star Clicker</title>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background: #000;
+            color: #0f0;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+        }
+        #game {
+            position: relative;
+            width: 100vw;
+            height: 80vh;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #0f0 50%, transparent 50%);
+            border: 2px solid #0f0;
+            border-radius: 50%;
+            pointer-events: auto;
+        }
+        #info {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">Click stars to collect them!</div>
+    <div id="game"></div>
+    <div id="count">Stars: 0</div>
+
+    <script>
+        const game = document.getElementById('game');
+        const countDisplay = document.getElementById('count');
+        let stars = [];
+        let starCount = 0;
+        let audioCtx;
+        let clickSound;
+        let isSoundEnabled = true;
+
+        // Create stars
+        function createStars() {
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                game.appendChild(star);
+                stars.push({ element: star, active: true });
+            }
+        }
+
+        // Play sound if enabled and context is resumed
+        function playSound() {
+            if (isSoundEnabled && audioCtx.state === 'running') {
+                clickSound.currentTime = 0;
+                clickSound.play();
+            }
+        }
+
+        // Resume audio context on user interaction
+        document.addEventListener('pointerdown', () => {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+                oscillator.connect(audioCtx.destination);
+                oscillator.start();
+                clickSound = oscillator;
+            }
+            audioCtx.resume();
+        });
+
+        // Handle star clicks
+        game.addEventListener('click', (e) => {
+            const rect = game.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            stars.forEach(star => {
+                if (star.active && 
+                    x >= star.element.offsetLeft && x <= star.element.offsetLeft + star.element.clientWidth &&
+                    y >= star.element.offsetTop && y <= star.element.offsetTop + star.element.clientHeight) {
+                    star.active = false;
+                    star.element.style.opacity = '0';
+                    starCount++;
+                    countDisplay.textContent = `Stars: ${starCount}`;
+                    playSound();
+                }
+            });
+        });
+
+        // Initialize game
+        createStars();
+    </script>
+</body>
+</html>

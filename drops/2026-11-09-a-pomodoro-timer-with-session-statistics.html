@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Pomodoro Timer</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: #1e1e2f; color: #d4d4d4; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+        .title { font-size: 3em; margin-bottom: 20px; }
+        .timer { font-size: 5em; margin: 20px 0; }
+        .controls { display: flex; gap: 15px; }
+        button { padding: 10px 20px; font-size: 1em; border: none; border-radius: 5px; cursor: pointer; }
+        .dark { background: #333; color: #eee; }
+        .light { background: #eee; color: #333; }
+        .stats { margin-top: 30px; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+    <div class="title">🍅 Pomodoro Timer</div>
+    <div class="timer" id="timer">25:00</div>
+    <div class="controls">
+        <button class="dark" onclick="startTimer()">Start</button>
+        <button class="light" onclick="resetTimer()">Reset</button>
+    </div>
+    <div class="stats" id="stats"></div>
+
+    <script>
+        let time = 25 * 60;
+        let intervalId;
+        let sessionCount = 0;
+        let totalDuration = 0;
+        let isRunning = false;
+        let audioCtx;
+        const audio = new Audio('/Users/pranav/dev/drops/complete.mp3'); // Placeholder for sound
+
+        function updateDisplay() {
+            const minutes = Math.floor(time / 60);
+            const seconds = time % 60;
+            document.getElementById('timer').textContent = 
+                String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+            document.getElementById('stats').textContent = 
+                `Sessions: ${sessionCount} | Total: ${Math.floor(totalDuration / 60)}m ${totalDuration % 60}s`;
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            intervalId = setInterval(() => {
+                time--;
+                if (time <= 0) {
+                    clearInterval(intervalId);
+                    sessionCount++;
+                    totalDuration += 25 * 60;
+                    updateDisplay();
+                    showStats();
+                    playSound();
+                }
+                updateDisplay();
+            }, 1000);
+        }
+
+        function resetTimer() {
+            if (isRunning) {
+                clearInterval(intervalId);
+                isRunning = false;
+            }
+            time = 25 * 60;
+            updateDisplay();
+            document.getElementById('stats').textContent = `Sessions: 0 | Total: 0m 0s`;
+        }
+
+        function playSound() {
+            if ('AudioContext' in window) {
+                audioCtx = new AudioContext();
+                audioCtx.resume().then(() => {
+                    audio.play();
+                });
+            }
+        }
+
+        function showStats() {
+            alert(`Session completed!\nSessions: ${sessionCount}\nTotal Time: ${Math.floor(totalDuration / 60)}m ${totalDuration % 60}s`);
+        }
+
+        // Initial display
+        updateDisplay();
+    </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+[
+  {
+    "date": "2026-11-25",
+    "file": "drops/2026-11-25-a-habit-tracker-stored-locally-with-stre.html",
+    "title": "A Habit Tracker Stored Locally With Streaks",
+    "kind": "utility",
+    "description": "a habit tracker stored locally with streaks"
+  },
+  {
+    "date": "2026-11-22",
+    "file": "drops/2026-11-22-a-metroidvania-lite-with-abilities-secre.html",
+    "title": "A Metroidvania-Lite With Abilities, Secrets And A Map",
+    "kind": "game",
+    "description": "a metroidvania-lite with abilities, secrets and a map"
+  },
+  {
+    "date": "2026-11-21",
+    "file": "drops/2026-11-21-a-cron-expression-explainer-with-next-ru.html",
+    "title": "A Cron Expression Explainer With Next-Run Times",
+    "kind": "utility",
+    "description": "a cron expression explainer with next-run times"
+  },
+  {
+    "date": "2026-11-20",
+    "file": "drops/2026-11-20-a-god-game-sandbox-with-terrain-follower.html",
+    "title": "A God-Game Sandbox With Terrain, Followers And Miracles",
+    "kind": "game",
+    "description": "a god-game sandbox with terrain, followers and miracles"
+  },
+  {
+    "date": "2026-11-15",
+    "file": "drops/2026-11-15-a-color-palette-generator-with-accessibi.html",
+    "title": "A Color Palette Generator With Accessibility Contrast Checks",
+    "kind": "utility",
+    "description": "a color palette generator with accessibility contrast checks"
+  },
+  {
+    "date": "2026-11-10",
+    "file": "drops/2026-11-10-a-full-platformer-with-15-handcrafted-le.html",
+    "title": "A Full Platformer With 15+ Handcrafted Levels, Checkpoints And A Final Boss",
+    "kind": "game",
+    "description": "a full platformer with 15+ handcrafted levels, checkpoints and a final boss"
+  },
+  {
+    "date": "2026-11-09",
+    "file": "drops/2026-11-09-a-pomodoro-timer-with-session-statistics.html",
+    "title": "A Pomodoro Timer With Session Statistics",
+    "kind": "utility",
+    "description": "a Pomodoro timer with session statistics"
+  },
+  {
+    "date": "2026-11-06",
+    "file": "drops/2026-11-06-a-farming-sim-with-seasons-crops-animals.html",
+    "title": "A Farming Sim With Seasons, Crops, Animals And A Market",
+    "kind": "game",
+    "description": "a farming sim with seasons, crops, animals and a market"
+  },
+  {
+    "date": "2026-10-27",
+    "file": "drops/2026-10-27-a-factory-automation-game-with-belts-mac.html",
+    "title": "A Factory Automation Game With Belts, Machines And Goals",
+    "kind": "game",
+    "description": "a factory automation game with belts, machines and goals"
+  },
+  {
+    "date": "2026-10-25",
+    "file": "drops/2026-10-25-a-detective-game-where-you-solve-cases-f.html",
+    "title": "A Detective Game Where You Solve Cases From Clues",
+    "kind": "game",
+    "description": "a detective game where you solve cases from clues"
+  },
+  {
+    "date": "2026-10-23",
+    "file": "drops/2026-10-23-a-city-builder-with-zoning-money-populat.html",
+    "title": "A City Builder With Zoning, Money, Population And Disasters",
+    "kind": "game",
+    "description": "a city builder with zoning, money, population and disasters"
+  },
+  {
+    "date": "2026-10-18",
+    "file": "drops/2026-10-18-a-json-formatter-validator-and-tree-expl.html",
+    "title": "A JSON Formatter, Validator And Tree Explorer",
+    "kind": "utility",
+    "description": "a JSON formatter, validator and tree explorer"
+  },
+  {
+    "date": "2026-10-17",
+    "file": "drops/2026-10-17-a-card-battler-against-ai-opponents-with.html",
+    "title": "A Card Battler Against AI Opponents With Deckbuilding",
+    "kind": "game",
+    "description": "a card battler against AI opponents with deckbuilding"
+  },
+  {
+    "date": "2026-10-16",
+    "file": "drops/2026-10-16-a-css-gradient-and-box-shadow-playground.html",
+    "title": "A CSS Gradient And Box-Shadow Playground With Copyable Code",
+    "kind": "utility",
+    "description": "a CSS gradient and box-shadow playground with copyable code"
+  },
+  {
+    "date": "2026-10-15",
+    "file": "drops/2026-10-15-a-battle-royale-against-20-bots-on-a-shr.html",
+    "title": "A Battle Royale Against 20 Bots On A Shrinking Map",
+    "kind": "game",
+    "description": "a battle royale against 20 bots on a shrinking map"
+  },
+  {
+    "date": "2026-09-29",
+    "file": "drops/2026-09-29-a-2d-physics-sandbox-where-you-build-veh.html",
+    "title": "A 2D Physics Sandbox Where You Build Vehicles And Machines",
+    "kind": "game",
+    "description": "a 2D physics sandbox where you build vehicles and machines"
+  },
+  {
+    "date": "2026-09-21",
+    "file": "drops/2026-09-21-a-base64-url-hash-encoder-decoder.html",
+    "title": "A Base64 / URL / Hash Encoder-Decoder",
+    "kind": "utility",
+    "description": "a base64 / URL / hash encoder-decoder"
+  },
+  {
+    "date": "2026-09-21",
+    "file": "drops/2026-09-21-dropworks.html",
+    "title": "Dropworks",
+    "kind": "game",
+    "description": "a 2D physics sandbox where you build vehicles and machines"
+  }
+]

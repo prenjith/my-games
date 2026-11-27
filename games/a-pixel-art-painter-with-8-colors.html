@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pixel Art Painter (8 Colors)</title>
+    <style>
+        body { font-family: monospace; text-align: center; margin: 0; background: #fafafa; color: #222; }
+        canvas { border: 2px solid #333; margin: 20px auto 10px; display: block; cursor: crosshair; touch-action: none; }
+        #how-to { font-size: 14px; color: #666; }
+        #palette { display: flex; justify-content: center; gap: 8px; margin: 0 auto 24px; flex-wrap: wrap; max-width: 420px; }
+        .swatch {
+            width: 34px; height: 34px; border: 2px solid #333; border-radius: 6px;
+            cursor: pointer; padding: 0; box-sizing: border-box;
+            transition: transform .08s ease, box-shadow .08s ease;
+        }
+        .swatch:hover { transform: translateY(-2px); }
+        .swatch.active { transform: translateY(-3px) scale(1.12); box-shadow: 0 0 0 3px #fafafa, 0 0 0 5px #333; }
+    </style>
+</head>
+<body>
+    <h1>Pixel Art Painter (8 Colors)</h1>
+    <div id="how-to">How to play: <strong>Click</strong> to paint, use <strong>arrow keys</strong> (or click a swatch) to change color</div>
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <div id="palette"></div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const SIZE = 20;
+        const GRID = 20;
+        const colors = [
+            '#FF0000', '#FFA500', '#FFFF00', '#00FF00',
+            '#00FFFF', '#0000FF', '#800080', '#FF00FF'
+        ];
+        let currentColor = 0;
+        let grid = Array.from({ length: GRID }, () => Array(GRID).fill(0));
+        let audioCtx;
+        let hover = null;
+        const pops = [];
+        let animating = false;
+
+        function init() {
+            canvas.addEventListener('mousedown', draw);
+            canvas.addEventListener('mousemove', onMove);
+            canvas.addEventListener('mouseleave', () => { hover = null; render(); });
+            document.addEventListener('keydown', changeColor);
+            buildPalette();
+        }
+
+        function buildPalette() {
+            const pal = document.getElementById('palette');
+            colors.forEach((color, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'swatch';
+                btn.style.background = color;
+                btn.title = 'Color ' + (i + 1);
+                btn.addEventListener('click', () => {
+                    currentColor = i;
+                    updatePalette();
+                    render();
+                });
+                pal.appendChild(btn);
+            });
+            updatePalette();
+        }
+
+        function updatePalette() {
+            const swatches = document.querySelectorAll('.swatch');
+            swatches.forEach((el, i) => el.classList.toggle('active', i === currentColor));
+        }
+
+        function getCell(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor((e.clientX - rect.left) / rect.width * GRID);
+            const y = Math.floor((e.clientY - rect.top) / rect.height * GRID);
+            if (x >= 0 && x < GRID && y >= 0 && y < GRID) return { x, y };
+            return null;
+        }
+
+        function draw(e) {
+            const cell = getCell(e);
+            if (!cell) return;
+            grid[cell.y][cell.x] = currentColor;
+            pops.push({ x: cell.x, y: cell.y, t: performance.now() });
+            render();
+            startAnimation();
+            playClick();
+        }
+
+        function onMove(e) {
+            const cell = getCell(e);
+            const changed = (!cell && hover) ||
+                (cell && (!hover || cell.x !== hover.x || cell.y !== hover.y));
+            if (changed) {
+                hover = cell;
+                render();
+            }
+        }
+
+        function changeColor(e) {
+            let delta;
+            switch (e.key) {
+                case 'ArrowUp': delta = -1; break;
+                case 'ArrowDown': delta = 1; break;
+                case 'ArrowLeft': delta = -3; break;
+                case 'ArrowRight': delta = 3; break;
+                default: return;
+            }
+            currentColor = (currentColor + delta + 8) % 8;
+            updatePalette();
+            render();
+        }
+
+        function playClick() {
+            if (!audioCtx) return;
+            try {
+                audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.value = 440 + currentColor * 60;
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+                osc.connect(gain).connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch (err) {
+                // Ignore if audio context is unavailable or suspended.
+            }
+        }
+
+        function startAnimation() {
+            if (animating) return;
+            animating = true;
+            requestAnimationFrame(tick);
+        }
+
+        function tick() {
+            const now = performance.now();
+            for (let i = pops.length - 1; i >= 0; i--) {
+                if (now - pops[i].t > 220) pops.splice(i, 1);
+            }
+            render();
+            if (pops.length > 0) {
+                requestAnimationFrame(tick);
+            } else {
+                animating = false;
+            }
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let y = 0; y < GRID; y++) {
+                for (let x = 0; x < GRID; x++) {
+                    ctx.fillStyle = colors[grid[y][x]];
+                    ctx.fillRect(x * SIZE, y * SIZE, SIZE, SIZE);
+                }
+            }
+
+            // Subtle grid lines
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < GRID; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * SIZE, 0);
+                ctx.lineTo(i * SIZE, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * SIZE);
+                ctx.lineTo(canvas.width, i * SIZE);
+                ctx.stroke();
+            }
+
+            // Hover preview of the selected color
+            if (hover) {
+                ctx.save();
+                ctx.globalAlpha = 0.35;
+                ctx.fillStyle = colors[currentColor];
+                ctx.fillRect(hover.x * SIZE, hover.y * SIZE, SIZE, SIZE);
+                ctx.restore();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(hover.x * SIZE + 1, hover.y * SIZE + 1, SIZE - 2, SIZE - 2);
+            }
+
+            // Paint "pop" animations
+            const now = performance.now();
+            for (const p of pops) {
+                const elapsed = now - p.t;
+                const dur = 220;
+                if (elapsed >= dur) continue;
+                const k = elapsed / dur;
+                const s = SIZE * (1 + 0.4 * (1 - k));
+                const cx = p.x * SIZE + SIZE / 2;
+                const cy = p.y * SIZE + SIZE / 2;
+                ctx.save();
+                ctx.globalAlpha = 0.8 * (1 - k);
+                ctx.fillStyle = colors[grid[p.y][p.x]];
+                ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+                ctx.restore();
+            }
+        }
+
+        // Initialize audio context
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+            // Audio context not supported
+        }
+
+        init();
+        render();
+    </script>
+</body>
+</html>

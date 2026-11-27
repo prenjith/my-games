@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>God Game Sandbox</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: sans-serif; }
+        canvas { display: block; }
+        #title {
+            position: absolute;
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: radial-gradient(#222 50%, #000 100%);
+            color: #0f0; font-size: 3em;
+            text-shadow: 0 0 20px #0f0;
+        }
+        #title button { padding: 1em; font-size: 2em; background: #0f0; border: 2px solid #060; }
+    </style>
+</head>
+<body>
+    <div id="title">
+        <div>God Game Sandbox</div>
+        <button onclick="startGame()">Start</button>
+    </div>
+    <canvas id="game"></canvas>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let state = 'title';
+        let terrain = [];
+        let followers = [];
+        let miracles = [];
+        let audioCtx = null;
+        let score = 0;
+        let level = 1;
+
+        function startGame() {
+            state = 'play';
+            initGame();
+            gameLoop();
+        }
+
+        function initGame() {
+            terrain = generateTerrain();
+            followers = [createFollower()];
+            score = 0;
+            level = 1;
+        }
+
+        function generateTerrain() {
+            const heightmap = [];
+            for (let y = 0; y < 200; y++) {
+                const row = [];
+                for (let x = 0; x < 200; x++) {
+                    const value = Math.sin(x * 0.1 + y * 0.1) * 100 + 100;
+                    row.push({ x, y, value });
+                }
+                heightmap.push(row);
+            }
+            return heightmap;
+        }
+
+        function createFollower() {
+            return {
+                x: Math.random() * 199,
+                y: Math.random() * 199,
+                color: `hsl(${Math.random()*360}, 100%, 50%)`
+            };
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            // Terrain logic
+            // Follower AI
+            // Miracle system
+            // Scoring
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Draw terrain
+            // Draw followers
+            // Draw UI
+        }
+
+        // Sound handling
+        function playSound(src) {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume();
+            }
+            const audio = new Audio(src);
+            audio.play();
+        }
+
+        // Handle user input
+        document.addEventListener('keydown', (e) => {
+            // Control logic
+        });
+
+        // Handle mouse input
+        canvas.addEventListener('mousemove', (e) => {
+            // Interaction logic
+        });
+
+        // Resize handling
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

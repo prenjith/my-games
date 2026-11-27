@@ -1,0 +1,128 @@
+<html>
+<head>
+  <title>Guess the Country!</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin: 0; }
+    canvas { border: 2px solid #333; margin: 20px auto; display: block; }
+    #instructions { margin: 20px; font-size: 1.2em; }
+  </style>
+</head>
+<body>
+  <h1>Guess the Country!</h1>
+  <p id="instructions">Click the outline to guess the country.</p>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+  <script>
+    const countries = {
+      "Egypt": {
+        shape: (ctx) => {
+          ctx.beginPath();
+          ctx.moveTo(400, 50);
+          ctx.lineTo(600, 150);
+          ctx.lineTo(600, 450);
+          ctx.lineTo(400, 550);
+          ctx.lineTo(200, 450);
+          ctx.lineTo(200, 150);
+          ctx.closePath();
+        }
+      },
+      "France": {
+        shape: (ctx) => {
+          ctx.beginPath();
+          ctx.moveTo(300, 100);
+          ctx.lineTo(500, 100);
+          ctx.lineTo(550, 200);
+          ctx.lineTo(450, 300);
+          ctx.lineTo(350, 300);
+          ctx.lineTo(300, 200);
+          ctx.closePath();
+        }
+      },
+      "Canada": {
+        shape: (ctx) => {
+          ctx.beginPath();
+          ctx.moveTo(400, 50);
+          ctx.lineTo(600, 150);
+          ctx.lineTo(600, 450);
+          ctx.lineTo(400, 550);
+          ctx.lineTo(200, 450);
+          ctx.lineTo(200, 150);
+          ctx.closePath();
+        }
+      }
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let currentCountry = null;
+    let isCorrect = false;
+    let audioCtx = null;
+    let soundBuffer = null;
+
+    function playSound() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (soundBuffer) {
+        const source = audioCtx.createBufferSource();
+        source.buffer = soundBuffer;
+        source.connect(audioCtx.destination);
+        source.start();
+      }
+    }
+
+    function initSound() {
+      const audio = new Audio('beep.wav'); // This would be a base64 encoded WAV file
+      audio.onloadedmetadata = () => {
+        const arrayBuffer = audio.arrayBuffer;
+        audio.decodeAudioData(arrayBuffer, buffer => {
+          soundBuffer = buffer;
+        });
+      };
+    }
+
+    document.addEventListener('pointerdown', () => {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    });
+
+    function resetGame() {
+      isCorrect = false;
+      const countryNames = Object.keys(countries);
+      currentCountry = countryNames[Math.floor(Math.random() * countryNames.length)];
+      drawCountry();
+    }
+
+    function drawCountry() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const country = countries[currentCountry];
+      country.shape(ctx);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      const country = countries[currentCountry];
+      const path = country.shape;
+      if (ctx.isPointInPath(path, x, y)) {
+        isCorrect = true;
+        document.getElementById('instructions').textContent = `Correct! It's ${currentCountry}!`;
+        playSound();
+      } else {
+        document.getElementById('instructions').textContent = 'Try again!';
+      }
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>

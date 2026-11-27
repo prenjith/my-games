@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Metroidvania Lite</title>
+    <style>
+        body { margin: 0; background: #222; color: #fff; font-family: monospace; overflow: hidden; }
+        #title { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+        #title h1 { font-size: 3em; margin: 0; }
+        #game { position: relative; width: 100vw; height: 100vh; }
+        .tile { position: absolute; width: 32px; height: 32px; }
+        .floor { background: #444; }
+        .wall { background: #666; }
+        .item { background: gold; }
+        .player { background: #0f0; }
+        .secret { background: #ff0; }
+        #hud { position: absolute; top: 10px; left: 10px; }
+        #score { font-size: 1.2em; }
+    </style>
+</head>
+<body>
+    <div id="title">
+        <h1>Metroidvania Lite</h1>
+        <button onclick="startGame()">Start</button>
+    </div>
+    <div id="game">
+        <div id="hud">
+            <div id="score">Score: 0</div>
+        </div>
+    </div>
+    <script>
+        const gameDiv = document.getElementById('game');
+
+        const levels = {
+            1: {
+                layout: [
+                    '##########',
+                    '#        #',
+                    '#  ####  #',
+                    '#  #    #',
+                    '#  #    #',
+                    '#  #    #',
+                    '#  #    #',
+                    '#  #    #',
+                    '#  ####  #',
+                    '##########',
+                ],
+                items: [[1,1], [1,3], [1,5], [1,7]],
+                secrets: [[2,3], [2,5], [2,7]],
+                exit: [3,1]
+            }
+        };
+
+        let game = { level: 1, score: 0, keys: [], player: { x: 1, y: 1, dx: 0, dy: 0 }, canvas: null, ctx: null, audioCtx: null, tileLayer: null };
+
+        function startGame() {
+            document.getElementById('title').style.display = 'none';
+            initGame();
+        }
+
+        function initGame() {
+            if (game.canvas && game.canvas.parentNode) {
+                game.canvas.parentNode.removeChild(game.canvas);
+            }
+            game.canvas = document.createElement('canvas');
+            game.canvas.width = 320; game.canvas.height = 320;
+            gameDiv.appendChild(game.canvas);
+            game.ctx = game.canvas.getContext('2d');
+            game.tileLayer = document.createElement('div');
+            game.tileLayer.id = 'tiles';
+            gameDiv.appendChild(game.tileLayer);
+            game.level = 1;
+            game.score = 0;
+            game.keys = [];
+            game.player = { x: 1, y: 1, dx: 0, dy: 0 };
+            draw();
+        }
+
+        function draw() {
+            game.ctx.clearRect(0, 0, 320, 320);
+            game.tileLayer.innerHTML = '';
+            const level = levels[game.level];
+            for (let y = 0; y < level.layout.length; y++) {
+                for (let x = 0; x < level.layout[y].length; x++) {
+                    const tile = level.layout[y][x];
+                    const tileDiv = document.createElement('div');
+                    tileDiv.className = 'tile ' + (tile === '#' ? 'wall' : 'floor');
+                    tileDiv.style.left = x*32 + 'px';
+                    tileDiv.style.top = y*32 + 'px';
+                    game.tileLayer.appendChild(tileDiv);
+                }
+            }
+            update();
+        }
+
+        function update() {
+            // Game logic here
+            requestAnimationFrame(draw);
+        }
+
+        // Input handling, collision detection, and sound logic would go here
+    </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>A Screensaver That Reacts to Your Mouse</title>
+    <style>
+        html, body { margin: 0; overflow: hidden; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        
+        // Mouse trail effect
+        const trails = [];
+        let soundBuffer = null;
+        let audioCtx = null;
+        
+        // Sound setup
+        const createSound = () => {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(440, audioCtx.currentTime); // A note
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            return { oscillator, gainNode };
+        };
+        
+        // Handle user gestures for sound
+        const playSound = () => {
+            if (!audioCtx || audioCtx.state === 'suspended') {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume();
+            }
+            if (!soundBuffer) {
+                soundBuffer = createSound();
+            }
+            soundBuffer.oscillator.start();
+            soundBuffer.oscillator.stop(audioCtx.currentTime + 0.1);
+        };
+        
+        // Mouse and keyboard input
+        const handleInput = (e) => {
+            trails.push({
+                x: e.clientX,
+                y: e.clientY,
+                alpha: 1,
+                size: Math.random() * 10 + 5
+            });
+            
+            if (e.type === 'pointerdown' || e.type === 'keydown') {
+                playSound();
+            }
+        };
+        
+        // Canvas rendering
+        const draw = () => {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, width, height);
+            
+            trails.forEach((trail, index) => {
+                trail.alpha -= 0.01;
+                trail.size += 0.1;
+                
+                ctx.beginPath();
+                ctx.arc(trail.x, trail.y, trail.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${trail.alpha})`;
+                ctx.fill();
+            });
+            
+            // Remove old trails
+            trails.splice(0, Math.max(0, trails.length - 100));
+        };
+        
+        // Event listeners
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+        
+        canvas.addEventListener('mousemove', handleInput);
+        canvas.addEventListener('pointerdown', handleInput);
+        window.addEventListener('keydown', handleInput);
+        
+        // Animation loop
+        function animate() {
+            draw();
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+    </script>
+</body>
+</html>

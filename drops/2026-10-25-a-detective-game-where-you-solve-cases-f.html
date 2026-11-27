@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Clue Detective</title>
+    <style>
+        body { font-family: 'Courier New', monospace; background: #0d0d0d; color: #00ffcc; margin: 0; }
+        canvas { display: block; background: #111; }
+        #title { text-align: center; margin: 20px; font-size: 3em; }
+        #score { position: absolute; top: 10px; left: 10px; font-size: 1.2em; }
+        .clue { margin: 10px; padding: 10px; background: #222; border: 2px solid #00ffcc; border-radius: 8px; }
+        .correct { animation: pulse 1s; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+    <div id="title">🔍 The Missing Heirloom 🔍</div>
+    <div id="score">Score: 0</div>
+    <canvas id="game" width="800" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        let score = 0;
+        let level = 1;
+        let clues = [];
+        let audioCtx;
+        let bgAudio;
+        let bgMusic;
+        let gameActive = false;
+
+        // Initialize game
+        function startGame() {
+            document.getElementById('title').style.display = 'none';
+            setupLevel();
+            gameActive = true;
+        }
+
+        function setupLevel() {
+            // Clear canvas
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Level-specific setup
+            if (level === 1) {
+                clues = [
+                    { text: 'The locket was found near the broken vase.', x: 150, y: 200, solved: false },
+                    { text: 'Footprints suggest a right-hand dominant thief.', x: 300, y: 300, solved: false },
+                    { text: 'The missing heirloom is likely made of silver.', x: 200, y: 400, solved: false }
+                ];
+            } else if (level === 2) {
+                clues = [
+                    { text: 'The thief left a strand of red hair at the scene.', x: 100, y: 150, solved: false },
+                    { text: 'The safe was forced open with a pick.', x: 500, y: 300, solved: false },
+                    { text: 'The heirloom has a unique engraving pattern.', x: 300, y: 450, solved: false }
+                ];
+            }
+
+            updateScoreDisplay();
+            drawClues();
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('score').textContent = `Score: ${score} | Level: ${level}`;
+        }
+
+        function drawClues() {
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            clues.forEach(clue => {
+                ctx.fillStyle = clue.solved ? '#00aa88' : '#00ffcc';
+                ctx.fillRect(clue.x, clue.y, 300, 50);
+                ctx.fillStyle = '#000';
+                ctx.font = '16px monospace';
+                ctx.fillText(clue.text, clue.x + 10, clue.y + 30);
+            });
+        }
+
+        // Brief pulse animation for a correctly identified clue
+        function flashClues() {
+            const now = performance.now();
+            let active = false;
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            clues.forEach(clue => {
+                let scale = 1;
+                if (clue.flashUntil && now < clue.flashUntil) {
+                    active = true;
+                    const t = 1 - (clue.flashUntil - now) / 500;
+                    scale = 1 + 0.1 * Math.sin(t * Math.PI);
+                }
+                const w = 300 * scale;
+                const h = 50 * scale;
+                const cx = clue.x + 150;
+                const cy = clue.y + 25;
+                ctx.fillStyle = clue.solved ? '#00aa88' : '#00ffcc';
+                ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+                ctx.fillStyle = '#000';
+                ctx.font = '16px monospace';
+                ctx.fillText(clue.text, clue.x + 10, clue.y + 30);
+            });
+            if (active) {
+                requestAnimationFrame(flashClues);
+            } else {
+                drawClues();
+            }
+        }
+
+        // Handle user input
+        document.addEventListener('click', (e) => {
+            if (!gameActive) return;
+            if (e.target.id === 'title') return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            let hit = false;
+            clues.forEach((clue) => {
+                if (clue.solved) return;
+                if (x > clue.x && x < clue.x + 300 && y > clue.y && y < clue.y + 50) {
+                    clue.solved = true;
+                    clue.flashUntil = performance.now() + 500;
+                    score += 10;
+                    hit = true;
+                    playSound();
+                }
+            });
+
+            if (!hit) return;
+
+            updateScoreDisplay();
+            flashClues();
+
+            // Check if all clues solved
+            if (clues.every(c => c.solved)) {
+                level++;
+                if (level > 2) {
+                    endGame();
+                    return;
+                }
+                setupLevel();
+            }
+        });
+
+        // Sound management (self-contained, no network)
+        function playSound() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 660;
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            } catch (err) {
+                // Audio is unavailable; gameplay continues silently.
+            }
+        }
+
+        // End game
+        function endGame() {
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ffcc';
+            ctx.font = '48px monospace';
+            ctx.fillText('Case Solved!', 200, 300);
+            ctx.fillText(`Final Score: ${score}`, 200, 350);
+            document.getElementById('score').textContent = `Game Over! Final Score: ${score}`;
+            gameActive = false;
+        }
+
+        // Start button
+        document.getElementById('title').addEventListener('click', startGame);
+    </script>
+</body>
+</html>

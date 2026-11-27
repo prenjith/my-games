@@ -1,0 +1,15 @@
+Create ONE self-contained single-file HTML utility at EXACTLY this path: /Users/pranav/dev/drops/2026-11-27-a-kanban-board-stored-locally-with-drag-.html
+
+Concept: a kanban board stored locally with drag and drop
+
+Make it feel like a major release: multiple levels or modes (or real progression),
+a title screen, a clear goal / score, and polished visuals with satisfying feedback.
+Aim for something someone would happily play for 10+ minutes.
+
+Rules:
+- ONE .html file. Everything inline (HTML, CSS, JS). No network, no external files, no CDN.
+- Works offline. Must run with ZERO console errors.
+- Mouse and/or keyboard input.
+- Sound is optional and must be guarded: create the AudioContext lazily on the first user
+  gesture, resume() it, and only play once running (ctx.resume().then(play)).
+- Verify the JavaScript parses before finishing. Do not create any other file.

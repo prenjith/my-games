@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Spend a Million Dollars on Absurd Items</title>
+    <style>
+        body { font-family: monospace; background: #111; color: #0f0; padding: 20px; }
+        #balance { font-size: 3em; margin-bottom: 20px; }
+        .item { margin: 10px 0; padding: 10px; background: #222; border-radius: 5px; cursor: pointer; }
+        .item:hover { background: #333; }
+        #message { font-size: 1.2em; margin-top: 20px; }
+        #sound-toggle { margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div id="balance">$1,000,000</div>
+    <div id="message"></div>
+    <div id="sound-toggle">🔊 Sound On</div>
+    <div id="items"></div>
+
+    <script>
+        let money = 1_000_000;
+        const items = [
+            { name: 'A Unicorn Costume for a Pigeon', cost: 99999 },
+            { name: 'A Subscription to a Cat YouTube Channel', cost: 49999 },
+            { name: 'A Golden Spoon for a Sloth', cost: 39999 },
+            { name: 'A Membership to a Squid Wrestling League', cost: 29999 },
+            { name: 'A VIP Pass to a Jellyfish Concert', cost: 19999 }
+        ];
+        let audioCtx;
+        let soundEnabled = true;
+
+        function playSound() {
+            if (!soundEnabled) return;
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            try {
+                audioCtx.resume();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(440, audioCtx.currentTime); // A note
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.5);
+            } catch (e) {
+                console.log('Sound failed:', e);
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('balance').textContent = `$${money.toLocaleString()}`;
+            const itemsEl = document.getElementById('items');
+            itemsEl.innerHTML = '';
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.textContent = `${item.name} ($${item.cost.toLocaleString()})`;
+                div.onclick = () => {
+                    if (money >= item.cost) {
+                        money -= item.cost;
+                        playSound();
+                        updateUI();
+                        checkGameOver();
+                    }
+                };
+                itemsEl.appendChild(div);
+            });
+        }
+
+        function checkGameOver() {
+            if (money <= 0) {
+                document.getElementById('message').textContent = 'Out of money! You failed to spend it all!';
+                items.forEach(item => {
+                    const divs = document.querySelectorAll('.item');
+                    divs.forEach(div => div.style.pointerEvents = 'none');
+                });
+            }
+        }
+
+        document.getElementById('sound-toggle').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊 Sound On' : '🔇 Sound Off';
+        });
+
+        // Initialize
+        updateUI();
+    </script>
+</body>
+</html>

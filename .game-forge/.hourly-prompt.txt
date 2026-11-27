@@ -1,0 +1,19 @@
+Create ONE brand-new single-file HTML game/toy in the style of neal.fun (clever, playful,
+instantly understandable, fun within 30 seconds).
+
+CONCEPT: bubble wrap that never runs out
+
+Write it to EXACTLY this path: /Users/pranav/dev/games/bubble-wrap-that-never-runs-out.html
+
+Hard rules:
+- ONE self-contained .html file. No external files, no network, no CDN, no images by URL.
+- Everything inline: HTML, CSS, JS. Canvas or DOM is fine. Sound optional (guarded).
+- Include a clear title and a one-line "how to play".
+- Mouse and/or keyboard input. Works offline. No build step.
+- If you add sound: browsers start the AudioContext SUSPENDED until a user gesture.
+  Create it lazily and call resume() on the first pointerdown/keydown, and when playing
+  a sound if the context is suspended do  (never fire a beep
+  while suspended or it is silent). Sound must be optional and fully guarded.
+- Keep it polished and bug-free: it must run without any console errors.
+- Verify the JavaScript parses before finishing.
+- Do NOT create or modify any other file. Only /Users/pranav/dev/games/bubble-wrap-that-never-runs-out.html.

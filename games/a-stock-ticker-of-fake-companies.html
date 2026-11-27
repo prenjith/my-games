@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fake Street — a stock ticker of fake companies</title>
+<style>
+  :root{
+    --bg:#f5efe1;
+    --ink:#17150f;
+    --paper:#fffdf6;
+    --green:#157f3b;
+    --red:#c02a2a;
+    --yellow:#ffd23f;
+    --blue:#2f6fed;
+    --pink:#ff9ec0;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 600px at 8% -10%, rgba(255,210,63,.38), transparent 60%),
+      radial-gradient(900px 600px at 105% 0%, rgba(255,158,192,.32), transparent 55%),
+      var(--bg);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{ max-width:1180px; margin:0 auto; padding:26px 18px 44px; }
+
+  .top{ display:flex; align-items:flex-start; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-bottom:16px; }
+  .brand{ min-width:0; }
+  h1{
+    margin:0;
+    font-size:clamp(40px,6.4vw,64px);
+    line-height:.95;
+    letter-spacing:-.045em;
+    font-weight:900;
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  h1 .mark{
+    display:inline-block;
+    background:var(--yellow);
+    border:2.5px solid var(--ink);
+    border-radius:12px;
+    padding:0 12px;
+    box-shadow:5px 5px 0 var(--ink);
+    transform:rotate(-1.5deg);
+  }
+  .how{
+    margin:10px 0 0;
+    font-size:14.5px;
+    line-height:1.45;
+    font-weight:600;
+    max-width:640px;
+    color:rgba(23,21,15,.72);
+  }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .chip{
+    font:inherit;
+    font-family:var(--mono);
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.06em;
+    background:var(--paper);
+    border:2px solid var(--ink);
+    border-radius:999px;
+    padding:8px 13px;
+    cursor:pointer;
+    box-shadow:3px 3px 0 var(--ink);
+    transition:transform .1s ease, box-shadow .1s ease;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  .chip:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .chip:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+
+  .tape{
+    background:var(--ink);
+    color:var(--paper);
+    border:2px solid var(--ink);
+    border-radius:999px;
+    overflow:hidden;
+    padding:8px 0;
+    box-shadow:4px 4px 0 rgba(23,21,15,.16);
+    margin-bottom:20px;
+  }
+  .tape-track{
+    display:flex;
+    width:max-content;
+    animation:tapeScroll 42s linear infinite;
+    will-change:transform;
+  }
+  .tape:hover .tape-track{ animation-play-state:paused; }
+  .tape-group{ display:flex; align-items:center; gap:30px; padding-right:30px; }
+  .tape .item{
+    font-family:var(--mono);
+    font-size:12.5px;
+    letter-spacing:.01em;
+    white-space:nowrap;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+  }
+  .tape .item b{ letter-spacing:.1em; color:#ffe37a; }
+  @keyframes tapeScroll{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+  .layout{ display:grid; grid-template-columns:minmax(0,1fr) 372px; gap:18px; align-items:start; }
+  .market{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+
+  .card{
+    position:relative;
+    background:var(--paper);
+    border:2px solid var(--ink);
+    border-radius:16px;
+    padding:12px 14px 11px;
+    cursor:pointer;
+    box-shadow:4px 4px 0 var(--ink);
+    transition:transform .12s ease, box-shadow .12s ease, background .25s ease;
+    user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    outline:none;
+  }
+  .card:hover{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); }
+  .card:active{ transform:translate(1px,1px); box-shadow:2px 2px 0 var(--ink); }
+  .card:focus-visible{ outline:3px solid var(--blue); outline-offset:3px; }
+  .card.sel{ background:#fff7cf; box-shadow:6px 6px 0 var(--blue); }
+  .card .row1{ display:flex; align-items:center; gap:6px; min-height:22px; }
+  .card .tk{
+    font-family:var(--mono);
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.1em;
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:6px;
+    padding:2px 7px;
+  }
+  .card .own{
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:700;
+    background:var(--yellow);
+    border:1.5px solid var(--ink);
+    border-radius:5px;
+    padding:0 5px;
+    line-height:16px;
+  }
+  .card .chg{ margin-left:auto; font-family:var(--mono); font-size:12.5px; font-weight:700; }
+  .card .nm{
+    margin:6px 0 9px;
+    font-size:14.5px;
+    font-weight:800;
+    line-height:1.1;
+    letter-spacing:-.01em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .card .row2{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+  .card .px{ font-family:var(--mono); font-size:21px; font-weight:700; letter-spacing:-.03em; }
+  .spark{ width:96px; height:34px; display:block; flex:0 0 auto; }
+  .card.flash-up{ animation:flashUp .9s ease; }
+  .card.flash-down{ animation:flashDown .9s ease; }
+  @keyframes flashUp{ 0%{ background:#c9f5d6; } 100%{ background:var(--paper); } }
+  @keyframes flashDown{ 0%{ background:#ffd2d2; } 100%{ background:var(--paper); } }
+
+  .panel{
+    background:var(--paper);
+    border:2px solid var(--ink);
+    border-radius:20px;
+    box-shadow:6px 6px 0 var(--ink);
+    padding:14px;
+    position:sticky;
+    top:16px;
+  }
+  .chart-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .ch-id{ display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .ch-tk{
+    font-family:var(--mono);
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.1em;
+    background:var(--ink);
+    color:var(--paper);
+    padding:2px 7px;
+    border-radius:6px;
+    flex:0 0 auto;
+  }
+  .ch-nm{ font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .live{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    font-family:var(--mono);
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.12em;
+    color:var(--green);
+    flex:0 0 auto;
+    padding-top:3px;
+  }
+  .live i{ width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.35; transform:scale(.75); } }
+  .blurb{ margin:6px 0 10px; font-size:12px; line-height:1.35; color:rgba(23,21,15,.6); font-weight:600; min-height:16px; }
+  #chart{ width:100%; height:196px; display:block; background:#fbf6e7; border:2px solid var(--ink); border-radius:12px; }
+  .quote{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:12px 2px 2px; }
+  .quote .big{ font-family:var(--mono); font-size:30px; font-weight:700; letter-spacing:-.04em; }
+  .quote .pct{ font-family:var(--mono); font-size:14px; font-weight:700; }
+  .ownline{ margin:2px 2px 12px; font-size:12.5px; font-weight:700; color:rgba(23,21,15,.62); font-family:var(--mono); }
+  .trade-btns{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn{
+    font:inherit;
+    font-family:var(--mono);
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.08em;
+    border:2px solid var(--ink);
+    border-radius:12px;
+    padding:12px 0;
+    cursor:pointer;
+    box-shadow:3px 3px 0 var(--ink);
+    transition:transform .1s ease, box-shadow .1s ease, opacity .1s ease;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  .btn.buy{ background:#b7f0c8; }
+  .btn.sell{ background:#ffc6c6; }
+  .btn:hover:not(:disabled){ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .btn:active:not(:disabled){ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .btn:disabled{ opacity:.42; cursor:not-allowed; box-shadow:3px 3px 0 rgba(23,21,15,.25); }
+
+  .stats{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px; }
+  .stat{ background:#fbf6e7; border:2px solid var(--ink); border-radius:12px; padding:7px 10px 8px; }
+  .stat.highlight{ background:#fff2b8; }
+  .stat .k{ font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:rgba(23,21,15,.55); }
+  .stat .v{ font-family:var(--mono); font-size:16.5px; font-weight:700; margin-top:2px; letter-spacing:-.02em; }
+
+  .mood{ margin-top:14px; }
+  .mood-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:rgba(23,21,15,.6);
+    margin-bottom:6px;
+  }
+  .mood-top strong{ font-size:11.5px; color:var(--ink); }
+  .mood-bar{ height:12px; border:2px solid var(--ink); border-radius:999px; background:#fbf6e7; overflow:hidden; }
+  .mood-fill{
+    height:100%;
+    width:50%;
+    background:#caa53a;
+    border-radius:999px;
+    transition:width .4s ease, background-color .4s ease;
+  }
+
+  footer{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 22px;
+    justify-content:space-between;
+    margin-top:24px;
+    font-size:11.5px;
+    font-weight:600;
+    color:rgba(23,21,15,.55);
+    line-height:1.5;
+  }
+
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:22px;
+    transform:translate(-50%,16px);
+    background:var(--ink);
+    color:var(--paper);
+    padding:12px 18px;
+    border-radius:14px;
+    border:2px solid var(--paper);
+    font-size:13.5px;
+    font-weight:600;
+    line-height:1.35;
+    text-align:center;
+    max-width:min(92vw,540px);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:50;
+    box-shadow:0 14px 40px rgba(0,0,0,.28);
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  .float{
+    position:fixed;
+    z-index:60;
+    font-family:var(--mono);
+    font-size:15px;
+    font-weight:700;
+    pointer-events:none;
+    transform:translate(-50%,0);
+    animation:floatUp .9s ease-out forwards;
+    text-shadow:0 1px 0 #fff, 0 0 6px rgba(255,255,255,.8);
+  }
+  @keyframes floatUp{ from{ opacity:1; } to{ opacity:0; transform:translate(-50%,-48px); } }
+
+  @media (max-width:940px){
+    .layout{ grid-template-columns:minmax(0,1fr); }
+    .panel{ position:static; }
+  }
+  @media (max-width:560px){
+    .market{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .card{ padding:10px 11px 9px; }
+    .card .nm{ font-size:12.5px; margin:5px 0 7px; }
+    .card .px{ font-size:17px; }
+    .card .chg{ font-size:11px; }
+    .card .tk{ font-size:10.5px; padding:2px 6px; }
+    .card .row2{ flex-direction:column; align-items:stretch; gap:5px; }
+    .spark{ width:100%; height:24px; }
+    #chart{ height:170px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .tape-track, .live i, .card, .float{ animation:none !important; }
+    .card, .btn, .chip{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Fake<span class="mark">Street</span></h1>
+      <p class="how">How to play: pick a company, buy low, sell high. The market is fake — your feelings are real.</p>
+    </div>
+    <div class="actions">
+      <button class="chip" id="soundBtn" type="button" aria-pressed="true">SOUND ON</button>
+      <button class="chip" id="resetBtn" type="button">RESET</button>
+    </div>
+  </header>
+
+  <div class="tape" aria-hidden="true">
+    <div class="tape-track" id="tapeTrack"></div>
+  </div>
+
+  <div class="layout">
+    <section class="market" id="market" aria-label="Fake companies"></section>
+
+    <aside class="panel">
+      <div class="chart-head">
+        <div class="ch-id">
+          <span class="ch-tk" id="selTicker">GRVY</span>
+          <span class="ch-nm" id="selName">Gravy Inc.</span>
+        </div>
+        <span class="live"><i></i>LIVE</span>
+      </div>
+      <p class="blurb" id="selBlurb">Liquid assets, literally.</p>
+
+      <canvas id="chart"></canvas>
+
+      <div class="quote">
+        <span class="big" id="selPrice">$0.00</span>
+        <span class="pct" id="selPct">+0.00%</span>
+      </div>
+      <div class="ownline" id="selHold">You own 0 shares</div>
+
+      <div class="trade-btns">
+        <button class="btn buy" id="buyBtn" type="button">BUY 1</button>
+        <button class="btn sell" id="sellBtn" type="button">SELL 1</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Cash</div><div class="v" id="cash">$1,000.00</div></div>
+        <div class="stat"><div class="k">Holdings</div><div class="v" id="holdings">$0.00</div></div>
+        <div class="stat highlight"><div class="k">Net worth</div><div class="v" id="net">$1,000.00</div></div>
+        <div class="stat"><div class="k">Profit / Loss</div><div class="v" id="pnl">+$0.00</div></div>
+      </div>
+
+      <div class="mood">
+        <div class="mood-top"><span>Market mood</span><strong id="moodTxt">Neutral</strong></div>
+        <div class="mood-bar"><div class="mood-fill" id="moodFill"></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <span>Keys: 1–8 select · B buy · S sell · ← → move · double-click a card to buy</span>
+    <span>Fake Street is not a real exchange. No real money, no real companies, no real gravy.</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const START_CASH = 1000;
+  const TICK_MS = 220;
+  const HISTORY_MAX = 240;
+  const SPARK_POINTS = 46;
+  const CHART_POINTS = 120;
+
+  const moneyFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const money = (n) => moneyFmt.format(n);
+
+  function gauss() {
+    let u = 0;
+    let v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  const companies = [
+    { ticker: 'GRVY', name: 'Gravy Inc.', blurb: 'Liquid assets, literally.', start: 42.00, vol: 0.55 },
+    { ticker: 'NTHG', name: 'Nothing Corp.', blurb: 'We do nothing, efficiently.', start: 8.00, vol: 0.28 },
+    { ticker: 'CATS', name: 'Cats & Co.', blurb: 'Nine lives, one stock.', start: 120.00, vol: 1.55 },
+    { ticker: 'ZZZZ', name: 'SleepCo', blurb: 'Wide awake since 1998.', start: 31.50, vol: 0.70 },
+    { ticker: 'MOON', name: 'Moon Real Estate', blurb: 'Location: excellent. Commute: rough.', start: 210.00, vol: 2.50 },
+    { ticker: 'BEAN', name: 'Bean Holdings', blurb: 'A can of beans, but a company.', start: 16.75, vol: 0.45 },
+    { ticker: 'OOF', name: 'Oof Industries', blurb: 'Diversified regret.', start: 66.00, vol: 1.15 },
+    { ticker: 'SOUP', name: 'Soup & Sons', blurb: 'Founded by a very warm bowl.', start: 54.20, vol: 0.85 }
+  ];
+
+  for (const c of companies) {
+    c.price = c.start;
+    c.base = c.start;
+    c.open = c.start;
+    c.shares = 0;
+    c.history = [];
+    c.el = null;
+    c.pxEl = null;
+    c.chgEl = null;
+    c.ownEl = null;
+    c.spark = null;
+  }
+
+  const marketEl = document.getElementById('market');
+  const tapeTrack = document.getElementById('tapeTrack');
+  const chart = document.getElementById('chart');
+  const chartCtx = chart.getContext('2d');
+  const selTickerEl = document.getElementById('selTicker');
+  const selNameEl = document.getElementById('selName');
+  const selBlurbEl = document.getElementById('selBlurb');
+  const selPriceEl = document.getElementById('selPrice');
+  const selPctEl = document.getElementById('selPct');
+  const selHoldEl = document.getElementById('selHold');
+  const cashEl = document.getElementById('cash');
+  const holdingsEl = document.getElementById('holdings');
+  const netEl = document.getElementById('net');
+  const pnlEl = document.getElementById('pnl');
+  const moodTxt = document.getElementById('moodTxt');
+  const moodFill = document.getElementById('moodFill');
+  const buyBtn = document.getElementById('buyBtn');
+  const sellBtn = document.getElementById('sellBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const toastEl = document.getElementById('toast');
+
+  let cash = START_CASH;
+  let selected = 0;
+  let lastNews = 0;
+  let muted = false;
+  let ac = null;
+  let toastTimer = null;
+  const tapeGroups = [];
+
+  function seedHistory(c) {
+    const arr = [];
+    let p = c.start;
+    for (let i = 0; i < HISTORY_MAX; i++) {
+      p += gauss() * c.vol * c.start * 0.0035 + (c.start - p) * 0.03;
+      if (p < 0.5) p = 0.5;
+      arr.push(p);
+    }
+    c.history = arr;
+    c.price = arr[arr.length - 1];
+    c.open = c.price;
+  }
+
+  function buildCards() {
+    companies.forEach((c, i) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', c.name + ', ' + c.ticker);
+      card.innerHTML =
+        '<div class="row1">' +
+          '<span class="tk">' + c.ticker + '</span>' +
+          '<span class="own" hidden>0</span>' +
+          '<span class="chg"></span>' +
+        '</div>' +
+        '<div class="nm">' + c.name + '</div>' +
+        '<div class="row2">' +
+          '<span class="px">$0.00</span>' +
+          '<canvas class="spark" width="96" height="34"></canvas>' +
+        '</div>';
+      card.addEventListener('click', () => select(i));
+      card.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        select(i);
+        buy();
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          select(i);
+        }
+      });
+      marketEl.appendChild(card);
+      c.el = card;
+      c.pxEl = card.querySelector('.px');
+      c.chgEl = card.querySelector('.chg');
+      c.ownEl = card.querySelector('.own');
+      c.spark = card.querySelector('.spark');
+    });
+  }
+
+  function buildTape() {
+    for (let g = 0; g < 2; g++) {
+      const group = document.createElement('div');
+      group.className = 'tape-group';
+      for (let i = 0; i < companies.length; i++) {
+        const item = document.createElement('span');
+        item.className = 'item';
+        group.appendChild(item);
+      }
+      tapeTrack.appendChild(group);
+      tapeGroups.push(group);
+    }
+  }
+
+  function updateTape() {
+    for (const group of tapeGroups) {
+      const items = group.children;
+      for (let i = 0; i < companies.length; i++) {
+        const c = companies[i];
+        const pct = (c.price / c.open - 1) * 100;
+        const col = pct >= 0 ? '#7df0a9' : '#ff9d9d';
+        const arrow = pct >= 0 ? '\u25B2' : '\u25BC';
+        items[i].innerHTML =
+          '<b>' + c.ticker + '</b> ' + money(c.price) +
+          ' <span style="color:' + col + '">' + arrow + Math.abs(pct).toFixed(2) + '%</span>';
+      }
+    }
+  }
+
+  function drawSpark(c) {
+    const cv = c.spark;
+    if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    const W = Math.max(10, rect.width);
+    const H = Math.max(10, rect.height);
+    const ctx = cv.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(W * dpr);
+    const ph = Math.round(H * dpr);
+    if (cv.width !== pw || cv.height !== ph) {
+      cv.width = pw;
+      cv.height = ph;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const data = c.history.slice(-SPARK_POINTS);
+    if (data.length < 2) return;
+
+    let mn = Infinity;
+    let mx = -Infinity;
+    for (const v of data) {
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }
+    if (mx - mn < 0.0001) mx = mn + 1;
+
+    const pad = 3;
+    const x = (i) => pad + (i / (data.length - 1)) * (W - pad * 2);
+    const y = (v) => H - pad - ((v - mn) / (mx - mn)) * (H - pad * 2);
+    const up = data[data.length - 1] >= data[0];
+    const col = up ? '#157f3b' : '#c02a2a';
+
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(data[0]));
+    for (let i = 1; i < data.length; i++) ctx.lineTo(x(i), y(data[i]));
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = col;
+    ctx.stroke();
+
+    const lx = x(data.length - 1);
+    const ly = y(data[data.length - 1]);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+  }
+
+  function drawMain() {
+    const rect = chart.getBoundingClientRect();
+    const W = Math.max(10, rect.width);
+    const H = Math.max(10, rect.height);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(W * dpr);
+    const ph = Math.round(H * dpr);
+    if (chart.width !== pw || chart.height !== ph) {
+      chart.width = pw;
+      chart.height = ph;
+    }
+    const ctx = chartCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const c = companies[selected];
+    const data = c.history.slice(-CHART_POINTS);
+    if (data.length < 2) return;
+
+    const padX = 10;
+    const padY = 12;
+    let mn = Infinity;
+    let mx = -Infinity;
+    for (const v of data) {
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }
+    if (c.open < mn) mn = c.open;
+    if (c.open > mx) mx = c.open;
+    if (mx - mn < 0.01) mx = mn + 1;
+    const span = mx - mn;
+    mn -= span * 0.12;
+    mx += span * 0.12;
+
+    const X = (i) => padX + (i / (data.length - 1)) * (W - padX * 2);
+    const Y = (v) => H - padY - ((v - mn) / (mx - mn)) * (H - padY * 2);
+
+    ctx.strokeStyle = 'rgba(23,21,15,.10)';
+    ctx.lineWidth = 1;
+    for (let g = 1; g <= 3; g++) {
+      const yy = padY + (H - padY * 2) * (g / 4);
+      ctx.beginPath();
+      ctx.moveTo(padX, yy);
+      ctx.lineTo(W - padX, yy);
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(23,21,15,.30)';
+    ctx.beginPath();
+    ctx.moveTo(padX, Y(c.open));
+    ctx.lineTo(W - padX, Y(c.open));
+    ctx.stroke();
+    ctx.restore();
+
+    const up = data[data.length - 1] >= data[0];
+    const col = up ? '#157f3b' : '#c02a2a';
+    const grad = ctx.createLinearGradient(0, padY, 0, H - padY);
+    grad.addColorStop(0, up ? 'rgba(21,127,59,.26)' : 'rgba(192,42,42,.26)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(data[0]));
+    for (let i = 1; i < data.length; i++) ctx.lineTo(X(i), Y(data[i]));
+    ctx.lineTo(X(data.length - 1), H - padY);
+    ctx.lineTo(X(0), H - padY);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(data[0]));
+    for (let i = 1; i < data.length; i++) ctx.lineTo(X(i), Y(data[i]));
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    const lx = X(data.length - 1);
+    const ly = Y(data[data.length - 1]);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(lx, ly, 2, 0, Math.PI * 2);
+    ctx.fillStyle = '#fffdf6';
+    ctx.fill();
+  }
+
+  function render() {
+    let holdingsValue = 0;
+
+    for (let i = 0; i < companies.length; i++) {
+      const c = companies[i];
+      holdingsValue += c.shares * c.price;
+      const pct = (c.price / c.open - 1) * 100;
+      c.pxEl.textContent = money(c.price);
+      c.chgEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+      c.chgEl.style.color = pct >= 0 ? 'var(--green)' : 'var(--red)';
+      if (c.shares > 0) {
+        c.ownEl.hidden = false;
+        c.ownEl.textContent = String(c.shares);
+      } else {
+        c.ownEl.hidden = true;
+      }
+      c.el.classList.toggle('sel', i === selected);
+      drawSpark(c);
+    }
+
+    const net = cash + holdingsValue;
+    cashEl.textContent = money(cash);
+    holdingsEl.textContent = money(holdingsValue);
+    netEl.textContent = money(net);
+
+    const pnl = net - START_CASH;
+    pnlEl.textContent = (pnl >= 0 ? '+' : '-') + money(Math.abs(pnl));
+    pnlEl.style.color = pnl > 0.004 ? 'var(--green)' : pnl < -0.004 ? 'var(--red)' : 'var(--ink)';
+
+    const s = companies[selected];
+    const spct = (s.price / s.open - 1) * 100;
+    selTickerEl.textContent = s.ticker;
+    selNameEl.textContent = s.name;
+    selBlurbEl.textContent = s.blurb;
+    selPriceEl.textContent = money(s.price);
+    selPctEl.textContent = (spct >= 0 ? '+' : '') + spct.toFixed(2) + '%';
+    selPctEl.style.color = spct >= 0 ? 'var(--green)' : 'var(--red)';
+    selHoldEl.textContent = s.shares === 1
+      ? 'You own 1 share \u00B7 ' + money(s.price)
+      : 'You own ' + s.shares + ' shares \u00B7 ' + money(s.shares * s.price);
+
+    buyBtn.disabled = cash < s.price;
+    sellBtn.disabled = s.shares <= 0;
+
+    let total = 0;
+    for (const c of companies) total += (c.price / c.open - 1);
+    const avg = (total / companies.length) * 100;
+    const clamped = Math.max(-5, Math.min(5, avg));
+    const frac = (clamped + 5) / 10;
+    moodFill.style.width = (frac * 100).toFixed(1) + '%';
+    moodFill.style.backgroundColor = 'hsl(' + (4 + frac * 128).toFixed(0) + ', 68%, 46%)';
+    moodTxt.textContent =
+      avg <= -3 ? 'Panic' :
+      avg <= -1 ? 'Nervous' :
+      avg < 1 ? 'Neutral' :
+      avg < 3 ? 'Giddy' : 'Euphoric';
+
+    drawMain();
+    updateTape();
+  }
+
+  function initAudio() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        try { ac = new AC(); } catch (e) { ac = null; }
+      }
+    }
+    if (ac && ac.state === 'suspended') {
+      ac.resume().catch(() => {});
+    }
+    return ac;
+  }
+
+  function beep(freq, dur, type, vol) {
+    if (muted) return;
+    const ctx = ac;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+      return;
+    }
+    if (ctx.state !== 'running') return;
+    try {
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol || 0.04, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    } catch (e) { /* audio is optional */ }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3600);
+  }
+
+  function floatText(text, color, x, y) {
+    const d = document.createElement('div');
+    d.className = 'float';
+    d.textContent = text;
+    d.style.color = color;
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
+    document.body.appendChild(d);
+    d.addEventListener('animationend', () => d.remove());
+    setTimeout(() => d.remove(), 1300);
+  }
+
+  function select(i) {
+    selected = i;
+    render();
+  }
+
+  function buy() {
+    initAudio();
+    const c = companies[selected];
+    if (cash < c.price) {
+      showToast('Not enough cash for ' + c.ticker + '. The market is fake — your budget is not.');
+      beep(150, 0.12, 'square', 0.03);
+      return;
+    }
+    cash -= c.price;
+    c.shares += 1;
+    const r = buyBtn.getBoundingClientRect();
+    floatText('-' + money(c.price), '#c02a2a', r.left + r.width / 2, r.top - 6);
+    beep(523.25, 0.07, 'triangle', 0.05);
+    setTimeout(() => beep(783.99, 0.09, 'triangle', 0.045), 55);
+    render();
+  }
+
+  function sell() {
+    initAudio();
+    const c = companies[selected];
+    if (c.shares <= 0) {
+      showToast('You do not own any ' + c.ticker + ' yet.');
+      beep(150, 0.12, 'square', 0.03);
+      return;
+    }
+    cash += c.price;
+    c.shares -= 1;
+    const r = sellBtn.getBoundingClientRect();
+    floatText('+' + money(c.price), '#157f3b', r.left + r.width / 2, r.top - 6);
+    beep(392, 0.07, 'triangle', 0.05);
+    setTimeout(() => beep(261.63, 0.1, 'triangle', 0.045), 55);
+    render();
+  }
+
+  const HEADLINES = [
+    (n) => n + ' confirms it is actually three raccoons in a trench coat.',
+    (n) => n + ' acquires a smaller, sadder company for an undisclosed amount of soup.',
+    (n) => 'CEO of ' + n + ' found asleep at the wheel. The wheel is also fake.',
+    (n) => n + ' recalls all products for being "a little too normal".',
+    (n) => 'Analysts adore ' + n + ' for reasons they cannot legally explain.',
+    (n) => n + ' pivots to soup. Shares react accordingly.',
+    (n) => 'Leaked memo: ' + n + ' is just one guy and a very confident spreadsheet.',
+    (n) => n + ' beats earnings by simply not having any.',
+    (n) => 'Someone sneezed near ' + n + ' HQ. The entire market has opinions.',
+    (n) => n + ' hires a raccoon as CFO. The raccoon is thriving.',
+    (n) => n + ' announces a bold new strategy: "vibes".',
+    (n) => n + ' denies rumors that it has never existed.'
+  ];
+
+  function maybeNews(now) {
+    if (now - lastNews < 3200) return;
+    if (Math.random() > 0.024) return;
+    lastNews = now;
+
+    const c = companies[(Math.random() * companies.length) | 0];
+    const dir = Math.random() < 0.52 ? 1 : -1;
+    const mag = 0.045 + Math.random() * 0.12;
+    c.price = Math.max(0.5, c.price * (1 + dir * mag));
+    c.history.push(c.price);
+    if (c.history.length > HISTORY_MAX) c.history.shift();
+
+    const line = HEADLINES[(Math.random() * HEADLINES.length) | 0](c.name);
+    showToast(line);
+
+    c.el.classList.remove('flash-up', 'flash-down');
+    void c.el.offsetWidth;
+    c.el.classList.add(dir > 0 ? 'flash-up' : 'flash-down');
+    setTimeout(() => c.el.classList.remove('flash-up', 'flash-down'), 950);
+
+    beep(dir > 0 ? 880 : 190, dir > 0 ? 0.1 : 0.16, dir > 0 ? 'square' : 'sawtooth', 0.03);
+  }
+
+  function tick() {
+    const now = performance.now();
+    for (const c of companies) {
+      const pull = (c.base - c.price) * 0.012;
+      const shock = gauss() * c.vol * c.price * 0.0075;
+      c.price = Math.max(0.5, c.price + pull + shock);
+      c.history.push(c.price);
+      if (c.history.length > HISTORY_MAX) c.history.shift();
+    }
+    maybeNews(now);
+    render();
+  }
+
+  function toggleSound() {
+    muted = !muted;
+    if (!muted) initAudio();
+    soundBtn.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+    soundBtn.setAttribute('aria-pressed', String(!muted));
+    if (!muted) beep(880, 0.08, 'sine', 0.04);
+  }
+
+  function resetGame() {
+    initAudio();
+    cash = START_CASH;
+    for (const c of companies) {
+      c.shares = 0;
+      seedHistory(c);
+    }
+    selected = 0;
+    lastNews = performance.now();
+    render();
+    showToast('Fresh start. The market forgives you.');
+    beep(660, 0.08, 'triangle', 0.04);
+    setTimeout(() => beep(990, 0.1, 'triangle', 0.04), 70);
+  }
+
+  function onKey(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (k >= '1' && k <= '8') {
+      const i = Number(k) - 1;
+      if (i < companies.length) select(i);
+      return;
+    }
+    if (k === 'b' || k === 'B') { e.preventDefault(); buy(); return; }
+    if (k === 's' || k === 'S') { e.preventDefault(); sell(); return; }
+    if (k === 'ArrowLeft') {
+      e.preventDefault();
+      select((selected + companies.length - 1) % companies.length);
+      return;
+    }
+    if (k === 'ArrowRight') {
+      e.preventDefault();
+      select((selected + 1) % companies.length);
+      return;
+    }
+  }
+
+  for (const c of companies) seedHistory(c);
+  buildCards();
+  buildTape();
+
+  buyBtn.addEventListener('click', buy);
+  sellBtn.addEventListener('click', sell);
+  soundBtn.addEventListener('click', toggleSound);
+  resetBtn.addEventListener('click', resetGame);
+  document.addEventListener('pointerdown', initAudio, { once: true });
+  document.addEventListener('keydown', initAudio, { once: true });
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('resize', render);
+
+  render();
+  setInterval(tick, TICK_MS);
+})();
+</script>
+</body>
+</html>

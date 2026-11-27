@@ -1,0 +1,10 @@
+The single-file HTML page at /Users/pranav/dev/games/bubble-wrap-that-never-runs-out.html has bugs that a real user would hit. Fix them.
+
+Reported problems:
+audit timed out — the page appears to hang (infinite loop?)
+
+Requirements:
+- Fix the actual causes so the page runs with NO errors, without changing its purpose or look.
+- Keep it a single self-contained .html file (no external resources, no network, no CDN).
+- Do not remove features; make them work.
+- Verify the JavaScript parses. Only edit /Users/pranav/dev/games/bubble-wrap-that-never-runs-out.html.

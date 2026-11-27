@@ -1,0 +1,7 @@
+a base64 / URL / hash encoder-decoder
+a CSS gradient and box-shadow playground with copyable code
+a JSON formatter, validator and tree explorer
+a Pomodoro timer with session statistics
+a color palette generator with accessibility contrast checks
+a cron expression explainer with next-run times
+a habit tracker stored locally with streaks

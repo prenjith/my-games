@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'>
+    <title>Color Palette Generator</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; background: #121212; color: #f0f0f0; }
+        header { padding: 20px; text-align: center; }
+        #title { font-size: 2.5em; margin: 0; }
+        #startBtn { padding: 15px 30px; font-size: 1.2em; background: #4caf50; border: none; border-radius: 8px; cursor: pointer; }
+        #palette { display: flex; gap: 20px; margin: 40px auto; justify-content: center; }
+        .colorBox { width: 80px; height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        #score { text-align: center; font-size: 1.5em; margin: 20px 0; }
+        #gameArea { display: none; }
+        #level { font-size: 1.5em; margin: 20px 0; }
+        #feedback { margin-top: 20px; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+    <header>
+        <div id='title'>Color Palette Generator</div>
+        <button id='startBtn'>Start Game</button>
+    </header>
+    <div id='gameArea'>
+        <div id='level'>Level 1</div>
+        <div id='score'>Score: 0</div>
+        <div id='palette'></div>
+        <div id='feedback'></div>
+        <button onclick='generatePalette()'>Generate Palette</button>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('gameArea');
+        const startBtn = document.getElementById('startBtn');
+        const paletteDiv = document.getElementById('palette');
+        const scoreElem = document.getElementById('score');
+        const feedbackElem = document.getElementById('feedback');
+        const levelElem = document.getElementById('level');
+        let score = 0;
+        let currentLevel = 1;
+        let audioCtx;
+        let isGameStarted = false;
+
+        function init() {
+            startBtn.onclick = () => {
+                gameArea.style.display = 'block';
+                startBtn.style.display = 'none';
+                isGameStarted = true;
+                generatePalette();
+            };
+        }
+
+        function generatePalette() {
+            const colors = [];
+            for (let i = 0; i < 5; i++) {
+                const r = Math.floor(Math.random() * 256);
+                const g = Math.floor(Math.random() * 256);
+                const b = Math.floor(Math.random() * 256);
+                colors.push(`rgb(${r},${g},${b})`);
+            }
+
+            paletteDiv.innerHTML = '';
+            colors.forEach(color => {
+                const box = document.createElement('div');
+                box.className = 'colorBox';
+                box.style.backgroundColor = color;
+                box.textContent = '≈';
+                box.onclick = () => checkContrast(color);
+                paletteDiv.appendChild(box);
+            });
+        }
+
+        function checkContrast(baseColor) {
+            const colorArray = baseColor.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+            const r = parseInt(colorArray[1]);
+            const g = parseInt(colorArray[2]);
+            const b = parseInt(colorArray[3]);
+            const luminance = (Math.max(0, Math.min(1, (r * 0.2126 + g * 0.7152 + b * 0.0722) / 255)));
+            const contrastRatio = (luminance + 0.05) / (1 - luminance + 0.05);
+            const isAccessible = contrastRatio >= 4.5;
+
+            feedbackElem.textContent = isAccessible 
+                ? '✅ Accessible! Try to get all 5 colors right!' 
+                : '❌ Not accessible. Try adjusting the colors.';
+
+            if (isAccessible) score++;
+            scoreElem.textContent = `Score: ${score} (${currentLevel} levels remaining)`;
+
+            if (score >= 5) {
+                feedbackElem.textContent = '🎉 Level completed! New level unlocked!';
+                currentLevel++;
+                levelElem.textContent = `Level ${currentLevel}`;
+                generatePalette();
+            }
+
+            playSound();
+        }
+
+        function playSound() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume();
+            }
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        }
+
+        init();
+    </script>
+</body>
+</html>

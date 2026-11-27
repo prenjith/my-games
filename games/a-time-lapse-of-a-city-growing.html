@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>City Growth Time-Lapse</title>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #05060f; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+        #instructions {
+            position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%);
+            color: #eaf6ff; font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: 18px; letter-spacing: .5px; text-align: center;
+            text-shadow: 0 2px 12px rgba(0,0,0,.85);
+            padding: 10px 18px; border-radius: 10px;
+            background: rgba(0,0,0,.25);
+            pointer-events: none; transition: opacity .8s ease; opacity: 1;
+        }
+        #instructions.hidden { opacity: 0; }
+    </style>
+</head>
+<body>
+    <div id="instructions">Press any key or tap to grow the city</div>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+    (function () {
+        'use strict';
+
+        var canvas = document.getElementById('gameCanvas');
+        var ctx = canvas.getContext('2d');
+        var instr = document.getElementById('instructions');
+
+        var W = 0, H = 0, DPR = 1;
+        var buildings = [];
+        var stars = [];
+        var cityGroundY = 0;
+
+        var growthPhase = 0;
+        var isGrowing = false;
+        var complete = false;
+        var time = 0;
+        var lastTime = 0;
+        var audioCtx = null;
+
+        var GROWTH_MAX = 5;
+        var GROWTH_RATE = 0.9;
+
+        function rand(seed) {
+            var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+            return x - Math.floor(x);
+        }
+
+        function mix(a, b, f) {
+            return [
+                a[0] + (b[0] - a[0]) * f,
+                a[1] + (b[1] - a[1]) * f,
+                a[2] + (b[2] - a[2]) * f
+            ];
+        }
+
+        function rgb(c) {
+            return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')';
+        }
+
+        var SKY = [
+            { t: 0.00, top: [22, 34, 66], bot: [246, 168, 106] },
+            { t: 0.28, top: [58, 143, 214], bot: [191, 227, 255] },
+            { t: 0.62, top: [74, 158, 222], bot: [200, 232, 255] },
+            { t: 0.78, top: [42, 35, 80], bot: [255, 140, 90] },
+            { t: 1.00, top: [5, 6, 15], bot: [20, 32, 58] }
+        ];
+
+        function skyColors(p) {
+            p = Math.max(0, Math.min(1, p));
+            for (var i = 0; i < SKY.length - 1; i++) {
+                var a = SKY[i], b = SKY[i + 1];
+                if (p >= a.t && p <= b.t) {
+                    var f = (p - a.t) / (b.t - a.t);
+                    return { top: mix(a.top, b.top, f), bot: mix(a.bot, b.bot, f) };
+                }
+            }
+            var last = SKY[SKY.length - 1];
+            return { top: last.top, bot: last.bot };
+        }
+
+        function nightness(p) {
+            return Math.max(0, Math.min(1, (p - 0.66) / 0.22));
+        }
+
+        function buildCity() {
+            buildings = [];
+            cityGroundY = H * 0.92;
+            var x = -20, i = 0;
+            while (x < W + 20) {
+                var r1 = rand(i + 1), r2 = rand(i + 2.3);
+                var r3 = rand(i + 4.7), r4 = rand(i + 9.1);
+                var w = 26 + r1 * 54;
+                var gap = 3 + r2 * 14;
+                var maxH = (0.18 + r3 * 0.62) * H;
+                buildings.push({
+                    x: x,
+                    w: w,
+                    maxH: Math.min(maxH, H * 0.8),
+                    hue: 205 + r4 * 30,
+                    delay: r1 * 1.6,
+                    seed: r3 * 1000,
+                    antenna: r4 > 0.72,
+                    shade: 0.55 + r2 * 0.25
+                });
+                x += w + gap;
+                i++;
+            }
+        }
+
+        function buildStars() {
+            stars = [];
+            for (var i = 0; i < 140; i++) {
+                stars.push({
+                    x: rand(i * 3.1) * W,
+                    y: rand(i * 7.7 + 5) * H * 0.7,
+                    r: 0.4 + rand(i * 2.2) * 1.3,
+                    tw: rand(i * 5.5) * 6.28
+                });
+            }
+        }
+
+        function bHeight(b) {
+            var span = GROWTH_MAX - b.delay;
+            var t = (growthPhase - b.delay) / Math.max(0.001, span);
+            t = Math.max(0, Math.min(1, t));
+            var e = 1 - Math.pow(1 - t, 3);
+            return b.maxH * e;
+        }
+
+        function drawCelestial(p) {
+            if (p < 0.82) {
+                var sp = Math.min(1, p / 0.78);
+                var x = W * (0.12 + 0.76 * sp);
+                var y = H * 0.80 - Math.sin(sp * Math.PI) * H * 0.62;
+                var fade = Math.max(0, Math.min(1, (0.82 - p) / 0.1));
+                var r = Math.max(14, H * 0.028);
+                var glow = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+                glow.addColorStop(0, 'rgba(255,225,150,' + (0.55 * fade) + ')');
+                glow.addColorStop(0.4, 'rgba(255,170,90,' + (0.18 * fade) + ')');
+                glow.addColorStop(1, 'rgba(255,150,80,0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(x, y, r * 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,238,190,' + fade + ')';
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (p > 0.62) {
+                var mp = Math.min(1, (p - 0.62) / 0.38);
+                var mx = W * (0.15 + 0.7 * mp);
+                var my = H * 0.80 - Math.sin(mp * Math.PI) * H * 0.55;
+                var mfade = Math.max(0, Math.min(1, (p - 0.62) / 0.15));
+                var mr = Math.max(10, H * 0.018);
+                var mglow = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 6);
+                mglow.addColorStop(0, 'rgba(200,220,255,' + (0.28 * mfade) + ')');
+                mglow.addColorStop(1, 'rgba(180,200,255,0)');
+                ctx.fillStyle = mglow;
+                ctx.beginPath();
+                ctx.arc(mx, my, mr * 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(232,240,255,' + (0.95 * mfade) + ')';
+                ctx.beginPath();
+                ctx.arc(mx, my, mr, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(180,195,220,' + (0.5 * mfade) + ')';
+                ctx.beginPath();
+                ctx.arc(mx - mr * 0.3, my - mr * 0.2, mr * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(mx + mr * 0.25, my + mr * 0.3, mr * 0.16, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawSkyline(night) {
+            var baseY = cityGroundY;
+            ctx.fillStyle = 'rgba(10,16,30,' + (0.35 + 0.4 * night) + ')';
+            var x = -30, i = 0;
+            while (x < W + 30) {
+                var r1 = rand(i * 1.7 + 50), r2 = rand(i * 2.9 + 80);
+                var w = 20 + r1 * 40;
+                var h = (0.05 + r2 * 0.14) * H;
+                ctx.fillRect(x, baseY - h, w, h);
+                x += w + 2;
+                i++;
+            }
+        }
+
+        function drawBuildings(p, night) {
+            var baseY = cityGroundY;
+            for (var bi = 0; bi < buildings.length; bi++) {
+                var b = buildings[bi];
+                var h = bHeight(b);
+                if (h < 1) continue;
+                var top = baseY - h;
+
+                var l1 = 58 + b.shade * 6 - 42 * night;
+                var l2 = 40 - 32 * night;
+                var grad = ctx.createLinearGradient(b.x, top, b.x + b.w, baseY);
+                grad.addColorStop(0, 'hsl(' + b.hue + ',' + (30 + 15 * night) + '%,' + l1 + '%)');
+                grad.addColorStop(1, 'hsl(' + b.hue + ',' + (35 + 20 * night) + '%,' + l2 + '%)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(b.x, top, b.w, h);
+
+                ctx.fillStyle = 'rgba(0,0,0,' + (0.12 + 0.15 * night) + ')';
+                ctx.fillRect(b.x + b.w * 0.72, top, b.w * 0.28, h);
+
+                var cols = Math.max(1, Math.floor((b.w - 8) / 9));
+                var rows = Math.max(1, Math.floor((h - 10) / 13));
+                var padX = (b.w - (cols * 9 - 3)) / 2;
+                var seedI = Math.floor(b.seed);
+                for (var c = 0; c < cols; c++) {
+                    for (var r = 0; r < rows; r++) {
+                        var wx = b.x + padX + c * 9;
+                        var wy = top + 7 + r * 13;
+                        var hash = (c * 7 + r * 13 + seedI) % 10;
+                        if (hash < 3 && night > 0.01) {
+                            var flick = 0.75 + 0.25 * Math.sin(time * 1.5 + hash + c + r);
+                            ctx.fillStyle = 'rgba(255,' + (210 + hash * 6) + ',' + (120 + hash * 10) + ',' + (night * flick) + ')';
+                        } else {
+                            ctx.fillStyle = 'rgba(20,30,50,' + (0.35 + 0.25 * (1 - night)) + ')';
+                        }
+                        ctx.fillRect(wx, wy, 5, 7);
+                    }
+                }
+
+                if (b.antenna && h > b.maxH * 0.6) {
+                    var ax = b.x + b.w * 0.5;
+                    ctx.strokeStyle = 'rgba(30,40,60,0.9)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(ax, top);
+                    ctx.lineTo(ax, top - 18);
+                    ctx.stroke();
+                    if (night > 0.2) {
+                        var blink = 0.5 + 0.5 * Math.sin(time * 4);
+                        ctx.fillStyle = 'rgba(255,60,60,' + (night * blink) + ')';
+                        ctx.beginPath();
+                        ctx.arc(ax, top - 20, 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+
+        function drawGround(night) {
+            var baseY = cityGroundY;
+            var g = ctx.createLinearGradient(0, baseY, 0, H);
+            g.addColorStop(0, '#1a1f2b');
+            g.addColorStop(1, '#05070c');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, baseY, W, H - baseY);
+            ctx.fillStyle = 'rgba(255,190,120,' + (0.05 + 0.15 * night) + ')';
+            ctx.fillRect(0, baseY - 1, W, 2);
+        }
+
+        function drawVignette() {
+            var v = ctx.createRadialGradient(W / 2, H * 0.5, H * 0.2, W / 2, H * 0.5, H * 0.85);
+            v.addColorStop(0, 'rgba(0,0,0,0)');
+            v.addColorStop(1, 'rgba(0,0,0,0.45)');
+            ctx.fillStyle = v;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        function draw() {
+            var p = growthPhase / GROWTH_MAX;
+            var sky = skyColors(p);
+            var night = nightness(p);
+
+            var g = ctx.createLinearGradient(0, 0, 0, H);
+            g.addColorStop(0, rgb(sky.top));
+            g.addColorStop(1, rgb(sky.bot));
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+
+            if (night > 0.01) {
+                for (var i = 0; i < stars.length; i++) {
+                    var s = stars[i];
+                    var a = night * (0.5 + 0.5 * Math.sin(time * 2 + s.tw));
+                    if (a <= 0) continue;
+                    ctx.globalAlpha = Math.max(0, Math.min(1, a));
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            drawCelestial(p);
+            drawSkyline(night);
+
+            if (night > 0.05) {
+                var hz = ctx.createLinearGradient(0, cityGroundY - H * 0.18, 0, cityGroundY);
+                hz.addColorStop(0, 'rgba(255,160,80,0)');
+                hz.addColorStop(1, 'rgba(255,150,70,' + (0.12 * night) + ')');
+                ctx.fillStyle = hz;
+                ctx.fillRect(0, cityGroundY - H * 0.18, W, H * 0.18);
+            }
+
+            drawBuildings(p, night);
+            drawGround(night);
+            drawVignette();
+        }
+
+        function initAudio() {
+            if (audioCtx) return;
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            try {
+                audioCtx = new AC();
+            } catch (e) {
+                audioCtx = null;
+            }
+        }
+
+        function playChime() {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            var t0 = audioCtx.currentTime;
+            var notes = [523.25, 659.25, 783.99];
+            for (var i = 0; i < notes.length; i++) {
+                var o = audioCtx.createOscillator();
+                var gn = audioCtx.createGain();
+                o.type = 'sine';
+                o.frequency.value = notes[i];
+                var start = t0 + i * 0.12;
+                gn.gain.setValueAtTime(0, start);
+                gn.gain.linearRampToValueAtTime(0.08, start + 0.02);
+                gn.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
+                o.connect(gn);
+                gn.connect(audioCtx.destination);
+                o.start(start);
+                o.stop(start + 1);
+            }
+        }
+
+        function startGrowth() {
+            if (isGrowing) return;
+            if (complete) {
+                buildCity();
+                buildStars();
+            }
+            isGrowing = true;
+            complete = false;
+            growthPhase = 0;
+            instr.classList.add('hidden');
+            initAudio();
+        }
+
+        function frame(now) {
+            if (!lastTime) lastTime = now;
+            var dt = (now - lastTime) / 1000;
+            lastTime = now;
+            if (dt > 0.05) dt = 0.05;
+            if (dt < 0) dt = 0;
+            time += dt;
+
+            if (isGrowing) {
+                growthPhase += dt * GROWTH_RATE;
+                if (growthPhase >= GROWTH_MAX) {
+                    growthPhase = GROWTH_MAX;
+                    isGrowing = false;
+                    complete = true;
+                    instr.textContent = 'Press any key or tap for a new city';
+                    instr.classList.remove('hidden');
+                    playChime();
+                }
+            }
+
+            draw();
+            requestAnimationFrame(frame);
+        }
+
+        function resize() {
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = Math.floor(W * DPR);
+            canvas.height = Math.floor(H * DPR);
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            buildCity();
+            buildStars();
+        }
+
+        document.addEventListener('keydown', function () {
+            startGrowth();
+        });
+        document.addEventListener('pointerdown', function () {
+            startGrowth();
+        });
+        window.addEventListener('resize', resize);
+
+        resize();
+        requestAnimationFrame(frame);
+    })();
+    </script>
+</body>
+</html>

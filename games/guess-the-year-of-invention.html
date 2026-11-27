@@ -1,0 +1,81 @@
+1: <!DOCTYPE html>
+2: <html>
+3: <head>
+4:     <title>Guess the Year!</title>
+5:     <meta charset="UTF-8">
+6:     <style>
+7:         body { font-family: Arial, sans-serif; text-align: center; background: #f0f8ff; margin: 0; }
+8:         #game { margin: 2em; }
+9:         .btn { padding: 1em 2em; font-size: 1.2em; margin: 0.5em; cursor: pointer; }
+10:         .correct { background: #90ee90; }
+11:         .incorrect { background: #ff9999; }
+12:         #instructions { font-size: 1.5em; margin: 1em 0; }
+13:     </style>
+14: </head>
+15: <body>
+16:     <h1>Guess the Year!</h1>
+17:     <div id="instructions">Click the year closest to when the event was invented.</div>
+18:     <div id="game">
+19:         <div id="question"></div>
+20:         <div id="options"></div>
+21:     </div>
+22:     <script>
+23:         const events = [
+24:             { event: "World Wide Web", year: 1989 },
+25:             { event: "HTML", year: 1991 },
+26:             { event: "JavaScript", year: 1995 },
+27:             { event: "CSS", year: 1996 },
+28:             { event: "React", year: 2013 }
+29:         ];
+30: 
+31:         let currentEvent = null;
+32:         let audioCtx = null;
+33:         const correctSound = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAABEAAAB8AIAAAACwAAAGQAAAMgAAARgAAAcgAAAGQAAABIAAAACgAAAcgAAAMgAAAcgA'); // Success sound
+34:         const incorrectSound = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAABEAAAB8AIAAAACwAAAGQAAAMgAAARgAAAcgAAAGQAAABIAAAACgAAAcgAAAMgAAAcgA'); // Fail sound
+35: 
+36:         function startGame() {
+37:             currentEvent = events[Math.floor(Math.random() * events.length)];
+38:             document.getElementById('question').textContent = `When was ${currentEvent.event} invented?`;
+39:             document.getElementById('options').innerHTML = '';
+40:             const years = [currentEvent.year - 10, currentEvent.year, currentEvent.year + 10];
+41:             years.sort(() => 0.5 - Math.random());
+42:              
+43:             years.forEach(year => {
+44:                 const btn = document.createElement('button');
+45:                 btn.className = 'btn';
+46:                 btn.textContent = year;
+47:                 btn.onclick = () => checkAnswer(year);
+48:                 document.getElementById('options').appendChild(btn);
+49:             });
+50:         }
+51: 
+52:         function checkAnswer(selectedYear) {
+53:             const correct = selectedYear === currentEvent.year;
+54:             document.querySelectorAll('.btn').forEach(btn => {
+55:                 btn.disabled = true;
+56:                 if (parseInt(btn.textContent) === currentEvent.year) {
+57:                     btn.classList.add('correct');
+58:                 } else {
+59:                     btn.classList.add('incorrect');
+60:                 }
+61:             });
+62:              
+63:             if (correct) {
+64:                 audioCtx.resume().then(() => correctSound.play());
+65:             } else {
+66:                 audioCtx.resume().then(() => incorrectSound.play());
+67:             }
+68:              
+69:             setTimeout(startGame, 2000);
+70:         }
+71: 
+72:         document.addEventListener('pointerdown', () => {
+73:             if (!audioCtx) {
+74:                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+75:             }
+76:         });
+77: 
+78:         startGame();
+79:     </script>
+80: </body>
+81: </html>

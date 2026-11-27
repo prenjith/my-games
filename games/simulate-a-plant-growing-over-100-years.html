@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simulate a Plant Growing Over 100 Years</title>
+    <style>
+        body { text-align: center; background: #87CEEB; }
+        canvas { border: 1px solid #000; margin-top: 20px; }
+        #how-to { margin-top: 10px; font-size: 18px; color: #333; }
+    </style>
+</head>
+<body>
+    <h1>Simulate a Plant Growing Over 100 Years</h1>
+    <div id="how-to">Click to start the plant's growth over 100 years.</div>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 400;
+        canvas.height = 400;
+
+        let startTime = null;
+        let growthProgress = 0;
+
+        function drawPlant() {
+            const now = Date.now();
+            if (startTime === null) {
+                startTime = now;
+            }
+            const elapsed = (now - startTime) / 1000; // seconds
+            growthProgress = Math.min(elapsed / 100, 1); // 100 seconds = 100 years
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = 'green';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(200, 350); // base
+            ctx.lineTo(200, 50 + 200 * growthProgress); // grow upwards
+            ctx.stroke();
+
+            // Check if growth is complete
+            if (growthProgress >= 1) {
+                ctx.fillStyle = 'green';
+                ctx.font = '20px Arial';
+                ctx.fillText('Plant grew over 100 years!', 50, 300);
+            }
+            requestAnimationFrame(drawPlant);
+        }
+
+        canvas.addEventListener('click', () => {
+            startTime = Date.now();
+            requestAnimationFrame(drawPlant);
+        });
+
+        // Sound setup
+        let audioCtx;
+        let oscillator;
+
+        function playSound() {
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            if (!oscillator) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                oscillator = audioCtx.createOscillator();
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(440, audioCtx.currentTime); // A note
+                oscillator.connect(audioCtx.destination);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.5);
+            } else {
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.5);
+            }
+        }
+
+        canvas.addEventListener('click', playSound);
+        document.addEventListener('keydown', playSound);
+    </script>
+</body>
+</html>

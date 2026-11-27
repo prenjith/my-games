@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mini Stock Market Crash</title>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: monospace; background: #111; color: #0f0; text-align: center; padding: 20px; }
+        #game { margin: 30px auto; width: 300px; }
+        .btn { padding: 10px; margin: 5px; background: #00f; color: #000; border: none; cursor: pointer; }
+        .btn:hover { background: #00e; }
+        #stock { font-size: 2em; margin: 15px 0; }
+        #balance { font-size: 1.2em; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Mini Stock Market Crash</h1>
+    <p>Click to buy/sell | Crash happens when you buy at the peak</p>
+    <div id="game">
+        <div id="stock">$100.00</div>
+        <div id="balance">Balance: $1000</div>
+        <button class="btn" onclick="buy()">Buy</button>
+        <button class="btn" onclick="sell()">Sell</button>
+    </div>
+
+    <script>
+        let price = 100;
+        let balance = 1000;
+        let buying = false;
+        const audio = new Audio('/Users/pranav/dev/games/buy-sound.mp3'); // Optional sound
+        const context = new (window.AudioContext || window.webkitAudioContext)();
+        let isSuspended = true;
+
+        function updateDisplay() {
+            document.getElementById('stock').textContent = `$${price.toFixed(2)}`;
+            document.getElementById('balance').textContent = `Balance: $${balance.toFixed(2)}`;
+        }
+
+        function buy() {
+            if (isSuspended) {
+                context.resume().then(() => isSuspended = false);
+            }
+            if (balance >= price) {
+                balance -= price;
+                price += Math.random() * 10 - 5;
+                buying = true;
+                audio.play();
+                updateDisplay();
+            }
+        }
+
+        function sell() {
+            if (isSuspended) {
+                context.resume().then(() => isSuspended = false);
+            }
+            if (balance >= price) {
+                balance += price;
+                price += Math.random() * 10 - 5;
+                buying = false;
+                audio.play();
+                updateDisplay();
+            }
+        }
+
+        // Crash when buying at peak
+        setInterval(() => {
+            if (buying && price > 150) {
+                price = 10;
+                balance = 1000;
+                alert('Market crash! Try again!');
+                updateDisplay();
+            }
+        }, 100);
+
+        updateDisplay();
+    </script>
+</body>
+</html>

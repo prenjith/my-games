@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>2D Physics Sandbox</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #0f0f0f; color: #fff; font-family: monospace; }
+        #titleScreen { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0f0f0f; z-index: 10; }
+        #titleScreen h1 { font-size: 3em; margin: 0; }
+        #titleScreen button { padding: 10px 20px; font-size: 1.2em; margin-top: 20px; }
+        #gameArea { position: relative; width: 100vw; height: 100vh; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <div id="titleScreen">
+        <h1>2D Physics Sandbox</h1>
+        <button onclick="startGame()">Start Game</button>
+    </div>
+    <div id="gameArea">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', function () {
+            resizeCanvas();
+            if (gameMode === 'build') {
+                for (const p of parts) clampPart(p);
+            }
+        });
+
+        const GRAVITY = 1900;
+        const STEP = 1 / 120;
+
+        const PARTS = {
+            block: { name: 'Block', w: 70, h: 26, mass: 2.5, color: '#4aa3df' },
+            wheel: { name: 'Wheel', w: 40, h: 40, r: 20, mass: 1.2, color: '#d8d8d8', wheel: true, drive: 1 },
+            motor: { name: 'Motor', w: 44, h: 44, r: 22, mass: 1.8, color: '#ff9f1c', wheel: true, drive: 1.6 },
+            heavy: { name: 'Heavy', w: 60, h: 44, mass: 6, color: '#b06ab3' }
+        };
+
+        let isRunning = false;
+        let gameMode = 'build';
+        let parts = [];
+        let selectedTool = 'block';
+        let drag = null;
+        let mouse = { x: 0, y: 0 };
+        let sim = null;
+        let score = 0;
+        let bestScore = 0;
+        let level = 1;
+        let camX = 0;
+        let message = '';
+        let messageTimer = 0;
+        let audioCtx = null;
+        let lastTime = 0;
+        let acc = 0;
+        const keys = {};
+
+        function groundBase() {
+            return canvas.height - 100;
+        }
+
+        function terrainY(x) {
+            const base = groundBase();
+            if (x < 420) return base;
+            const t = x - 420;
+            const ramp = Math.min(1, t / 260);
+            return base - (Math.sin(t * 0.0045) * 70 + Math.sin(t * 0.011 + 1.3) * 24) * ramp;
+        }
+
+        function makeDefaultParts() {
+            const gy = groundBase();
+            parts = [
+                { type: 'block', x: 220, y: gy - 52 },
+                { type: 'wheel', x: 190, y: gy - 22 },
+                { type: 'motor', x: 250, y: gy - 22 }
+            ];
+        }
+        makeDefaultParts();
+
+        function startGame() {
+            document.getElementById('titleScreen').style.display = 'none';
+            if (isRunning) return;
+            isRunning = true;
+            playSound(660, 0.08);
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop(t) {
+            if (!isRunning) return;
+            if (!lastTime) lastTime = t;
+            let dt = (t - lastTime) / 1000;
+            lastTime = t;
+            if (dt > 0.1) dt = 0.1;
+            if (dt < 0) dt = 0;
+
+            if (gameMode === 'play' && sim) {
+                acc += dt;
+                let count = 0;
+                while (acc >= STEP && count < 10) {
+                    physicsStep(STEP);
+                    acc -= STEP;
+                    count++;
+                }
+                if (acc > STEP * 10) acc = 0;
+                updateCamera(dt);
+                updateScore();
+            } else {
+                acc = 0;
+            }
+
+            if (messageTimer > 0) messageTimer -= dt;
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateCamera(dt) {
+            if (!sim) return;
+            const target = Math.max(0, sim.x - canvas.width * 0.35);
+            camX += (target - camX) * Math.min(1, dt * 6);
+            if (camX < 0) camX = 0;
+        }
+
+        function updateScore() {
+            if (!sim) return;
+            const d = Math.max(0, sim.x - sim.startX);
+            const s = Math.floor(d / 10);
+            if (s > score) score = s;
+            if (score > bestScore) bestScore = score;
+            level = 1 + Math.floor(score / 150);
+        }
+
+        function startPlay() {
+            if (parts.length === 0) {
+                showMessage('Add parts before testing!');
+                return;
+            }
+            let mass = 0, comX = 0, comY = 0;
+            for (const p of parts) {
+                const d = PARTS[p.type];
+                mass += d.mass;
+                comX += p.x * d.mass;
+                comY += p.y * d.mass;
+            }
+            comX /= mass;
+            comY /= mass;
+
+            let inertia = 0;
+            const simParts = [];
+            for (const p of parts) {
+                const d = PARTS[p.type];
+                const dx = p.x - comX;
+                const dy = p.y - comY;
+                if (d.wheel) {
+                    inertia += 0.5 * d.mass * d.r * d.r + d.mass * (dx * dx + dy * dy);
+                } else {
+                    inertia += d.mass * (d.w * d.w + d.h * d.h) / 12 + d.mass * (dx * dx + dy * dy);
+                }
+                simParts.push({ type: p.type, lx: dx, ly: dy, spin: 0 });
+            }
+            if (inertia < 1) inertia = 1;
+
+            sim = {
+                x: comX, y: comY, angle: 0, vx: 0, vy: 0, omega: 0,
+                mass: mass, invMass: 1 / mass, invI: 1 / inertia,
+                parts: simParts, startX: comX
+            };
+            score = 0;
+            level = 1;
+            camX = Math.max(0, comX - canvas.width * 0.35);
+            gameMode = 'play';
+            acc = 0;
+            playSound(520, 0.1);
+        }
+
+        function backToBuild() {
+            gameMode = 'build';
+            sim = null;
+            camX = 0;
+            acc = 0;
+        }
+
+        function applyImpulseAt(s, jx, jy, lx, ly) {
+            const cos = Math.cos(s.angle);
+            const sin = Math.sin(s.angle);
+            const rx = lx * cos - ly * sin;
+            const ry = lx * sin + ly * cos;
+            s.vx += jx * s.invMass;
+            s.vy += jy * s.invMass;
+            s.omega += (rx * jy - ry * jx) * s.invI;
+        }
+
+        function contactsFor(p) {
+            const d = PARTS[p.type];
+            if (d.wheel) {
+                const pts = [];
+                const r = d.r;
+                for (const a of [20, 55, 90, 125, 160]) {
+                    const rad = a * Math.PI / 180;
+                    pts.push({ x: Math.cos(rad) * r, y: Math.sin(rad) * r });
+                }
+                return pts;
+            }
+            return [
+                { x: -d.w / 2, y: -d.h / 2 },
+                { x: d.w / 2, y: -d.h / 2 },
+                { x: d.w / 2, y: d.h / 2 },
+                { x: -d.w / 2, y: d.h / 2 }
+            ];
+        }
+
+        function resolveTerrain(s) {
+            const cos = Math.cos(s.angle);
+            const sin = Math.sin(s.angle);
+            let maxPen = 0;
+
+            for (const p of s.parts) {
+                const pts = contactsFor(p);
+                const rolling = !!PARTS[p.type].wheel;
+                for (const c of pts) {
+                    const rx = c.x * cos - c.y * sin;
+                    const ry = c.x * sin + c.y * cos;
+                    const wx = s.x + rx;
+                    const wy = s.y + ry;
+                    const gy = terrainY(wx);
+                    const pen = wy - gy;
+                    if (pen <= 0) continue;
+                    if (pen > maxPen) maxPen = pen;
+
+                    const slope = (terrainY(wx + 3) - terrainY(wx - 3)) / 6;
+                    let nx = slope;
+                    let ny = -1;
+                    const nl = Math.hypot(nx, ny) || 1;
+                    nx /= nl;
+                    ny /= nl;
+
+                    const vpx = s.vx - s.omega * ry;
+                    const vpy = s.vy + s.omega * rx;
+                    const vn = vpx * nx + vpy * ny;
+
+                    if (vn < 0) {
+                        const rn = rx * ny - ry * nx;
+                        const denom = s.invMass + rn * rn * s.invI;
+                        let j = -(1 + 0.12) * vn / denom;
+                        if (j < 0) j = 0;
+                        s.vx += j * nx * s.invMass;
+                        s.vy += j * ny * s.invMass;
+                        s.omega += rn * j * s.invI;
+
+                        const tx = -ny;
+                        const ty = nx;
+                        const vt = vpx * tx + vpy * ty;
+                        const rt = rx * ty - ry * tx;
+                        const denomT = s.invMass + rt * rt * s.invI;
+                        let jt = -vt / denomT;
+                        const maxF = (rolling ? 0.02 : 0.8) * j;
+                        if (jt > maxF) jt = maxF;
+                        if (jt < -maxF) jt = -maxF;
+                        s.vx += jt * tx * s.invMass;
+                        s.vy += jt * ty * s.invMass;
+                        s.omega += rt * jt * s.invI;
+                    }
+                }
+            }
+
+            if (maxPen > 0) s.y -= Math.min(maxPen * 0.7, 10);
+        }
+
+        function physicsStep(dt) {
+            if (!sim) return;
+            const s = sim;
+            const input = ((keys.ArrowRight || keys.KeyD) ? 1 : 0) - ((keys.ArrowLeft || keys.KeyA) ? 1 : 0);
+
+            s.vy += GRAVITY * dt;
+
+            if (input !== 0) {
+                const wheels = s.parts.filter(function (p) { return PARTS[p.type].wheel; });
+                if (wheels.length) {
+                    const accel = 750;
+                    for (const p of wheels) {
+                        const power = PARTS[p.type].drive || 1;
+                        const J = input * accel * s.mass * dt * power / wheels.length;
+                        applyImpulseAt(s, J, 0, 0, 0);
+                    }
+                }
+            }
+
+            if (s.vx > 950) s.vx = 950;
+            if (s.vx < -950) s.vx = -950;
+            if (s.omega > 8) s.omega = 8;
+            if (s.omega < -8) s.omega = -8;
+
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.angle += s.omega * dt;
+
+            for (let i = 0; i < 6; i++) resolveTerrain(s);
+
+            if (input === 0) s.vx *= Math.pow(0.992, dt * 60);
+            s.omega *= Math.pow(0.995, dt * 60);
+
+            for (const p of s.parts) {
+                const d = PARTS[p.type];
+                if (d.wheel) p.spin += (s.vx / d.r) * dt;
+            }
+
+            if (s.y > canvas.height + 400) {
+                showMessage('Crashed! Returning to build...');
+                backToBuild();
+            }
+        }
+
+        function showMessage(text) {
+            message = text;
+            messageTimer = 2;
+        }
+
+        function roundRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function drawTerrain() {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            for (let sx = 0; sx <= w; sx += 6) {
+                ctx.lineTo(sx, terrainY(sx + camX));
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, h - 220, 0, h);
+            grad.addColorStop(0, '#243528');
+            grad.addColorStop(1, '#101a12');
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.beginPath();
+            for (let sx = 0; sx <= w; sx += 6) {
+                const y = terrainY(sx + camX);
+                if (sx === 0) ctx.moveTo(sx, y);
+                else ctx.lineTo(sx, y);
+            }
+            ctx.strokeStyle = '#3f7a4a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawMarkers() {
+            const spacing = 500;
+            const first = Math.floor(camX / spacing) * spacing;
+            ctx.save();
+            ctx.font = '12px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            for (let wx = first; wx < camX + canvas.width; wx += spacing) {
+                if (wx <= 0) continue;
+                const sx = wx - camX;
+                const gy = terrainY(wx);
+                ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(sx, gy);
+                ctx.lineTo(sx, 90);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                ctx.fillText(Math.floor(wx / 10) + 'm', sx, gy - 10);
+            }
+            ctx.restore();
+        }
+
+        function drawBox(x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x - w / 2, y - h / 2, w, h);
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+        }
+
+        function drawWheel(x, y, r, color, spin) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#222';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+            ctx.rotate(spin);
+            ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+            ctx.lineWidth = 2;
+            for (let k = 0; k < 4; k++) {
+                const a = k * Math.PI / 2;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawBuild() {
+            for (let i = 0; i < parts.length; i++) {
+                const p = parts[i];
+                const d = PARTS[p.type];
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                if (d.wheel) drawWheel(0, 0, d.r, d.color, 0);
+                else drawBox(0, 0, d.w, d.h, d.color);
+                ctx.restore();
+
+                if (drag && drag.index === i) {
+                    ctx.save();
+                    ctx.strokeStyle = '#ffd166';
+                    ctx.lineWidth = 2;
+                    if (d.wheel) {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, d.r + 4, 0, Math.PI * 2);
+                        ctx.stroke();
+                    } else {
+                        ctx.strokeRect(p.x - d.w / 2 - 4, p.y - d.h / 2 - 4, d.w + 8, d.h + 8);
+                    }
+                    ctx.restore();
+                }
+            }
+        }
+
+        function drawVehicle() {
+            if (!sim) return;
+            const s = sim;
+            ctx.save();
+            ctx.translate(s.x - camX, s.y);
+            ctx.rotate(s.angle);
+            for (const p of s.parts) {
+                const d = PARTS[p.type];
+                if (d.wheel) drawWheel(p.lx, p.ly, d.r, d.color, p.spin);
+                else drawBox(p.lx, p.ly, d.w, d.h, d.color);
+            }
+            ctx.restore();
+        }
+
+        function getButtons() {
+            if (gameMode === 'build') {
+                const list = [];
+                const tools = ['block', 'wheel', 'motor', 'heavy'];
+                let x = 12;
+                for (const t of tools) {
+                    list.push({ x: x, y: 12, w: 76, h: 34, label: PARTS[t].name, tool: t, active: selectedTool === t });
+                    x += 82;
+                }
+                list.push({ x: x + 4, y: 12, w: 104, h: 34, label: 'Test Drive', action: 'play', color: '#bff5c9' });
+                list.push({ x: x + 114, y: 12, w: 66, h: 34, label: 'Clear', action: 'clear' });
+                return list;
+            }
+            return [
+                { x: 12, y: 12, w: 124, h: 34, label: 'Back to Build', action: 'build' },
+                { x: 144, y: 12, w: 90, h: 34, label: 'Restart', action: 'restart' }
+            ];
+        }
+
+        function drawHUD() {
+            const buttons = getButtons();
+            ctx.save();
+            ctx.font = 'bold 13px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (const b of buttons) {
+                ctx.fillStyle = b.active ? '#2d6cdf' : 'rgba(30,30,30,0.85)';
+                ctx.strokeStyle = b.active ? '#7fb0ff' : 'rgba(255,255,255,0.2)';
+                ctx.lineWidth = 1;
+                roundRect(b.x, b.y, b.w, b.h, 6);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = b.color || '#eee';
+                ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+            }
+            ctx.restore();
+
+            ctx.save();
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.font = 'bold 16px monospace';
+            ctx.fillStyle = '#eee';
+            ctx.fillText('Score: ' + score, canvas.width - 16, 16);
+            ctx.font = '13px monospace';
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.fillText('Level: ' + level, canvas.width - 16, 40);
+            ctx.fillText('Best: ' + bestScore, canvas.width - 16, 60);
+            ctx.restore();
+
+            ctx.save();
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.font = '12px monospace';
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            const hint = gameMode === 'build'
+                ? 'Click to place parts | Drag to move | Right-click to delete | 1-4 tools | Enter to test'
+                : 'Arrow keys / A,D to drive | R to return to build';
+            ctx.fillText(hint, 14, canvas.height - 14);
+            ctx.restore();
+        }
+
+        function drawMessage() {
+            if (messageTimer <= 0) return;
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, messageTimer);
+            ctx.font = 'bold 16px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const w = ctx.measureText(message).width + 30;
+            ctx.fillStyle = 'rgba(0,0,0,0.7)';
+            roundRect(canvas.width / 2 - w / 2, 70, w, 36, 8);
+            ctx.fill();
+            ctx.fillStyle = '#ffd166';
+            ctx.fillText(message, canvas.width / 2, 88);
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawTerrain();
+            drawMarkers();
+            if (gameMode === 'build') drawBuild();
+            else drawVehicle();
+            drawHUD();
+            drawMessage();
+        }
+
+        function getMouse(e) {
+            const r = canvas.getBoundingClientRect();
+            return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+
+        function pointInRect(px, py, r) {
+            return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+        }
+
+        function partAt(x, y) {
+            for (let i = parts.length - 1; i >= 0; i--) {
+                const p = parts[i];
+                const d = PARTS[p.type];
+                if (d.wheel) {
+                    if (Math.hypot(x - p.x, y - p.y) <= d.r) return i;
+                } else if (Math.abs(x - p.x) <= d.w / 2 && Math.abs(y - p.y) <= d.h / 2) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        function clampPart(p) {
+            const d = PARTS[p.type];
+            p.x = Math.max(30, Math.min(canvas.width - 30, p.x));
+            const gy = terrainY(p.x) - 4;
+            if (d.wheel) {
+                if (p.y > gy - d.r) p.y = gy - d.r;
+            } else if (p.y > gy - d.h / 2) {
+                p.y = gy - d.h / 2;
+            }
+            if (p.y < 40) p.y = 40;
+        }
+
+        function placePart(x, y) {
+            const p = {
+                type: selectedTool,
+                x: Math.round(x / 10) * 10,
+                y: Math.round(y / 10) * 10
+            };
+            clampPart(p);
+            parts.push(p);
+            playSound(520 + Math.random() * 80, 0.04);
+        }
+
+        canvas.addEventListener('mousedown', function (e) {
+            if (!isRunning) return;
+            if (e.button === 2) return;
+            const m = getMouse(e);
+            mouse = m;
+
+            const b = getButtons().find(function (btn) { return pointInRect(m.x, m.y, btn); });
+            if (b) {
+                if (b.tool) {
+                    selectedTool = b.tool;
+                    playSound(400, 0.03);
+                } else if (b.action === 'play') {
+                    startPlay();
+                } else if (b.action === 'clear') {
+                    parts = [];
+                    playSound(200, 0.05);
+                } else if (b.action === 'build') {
+                    backToBuild();
+                } else if (b.action === 'restart') {
+                    startPlay();
+                }
+                return;
+            }
+
+            if (gameMode === 'build') {
+                const idx = partAt(m.x, m.y);
+                if (idx >= 0) {
+                    drag = { index: idx, dx: parts[idx].x - m.x, dy: parts[idx].y - m.y };
+                } else {
+                    placePart(m.x, m.y);
+                }
+            }
+        });
+
+        canvas.addEventListener('mousemove', function (e) {
+            const m = getMouse(e);
+            mouse = m;
+            if (drag && gameMode === 'build') {
+                const p = parts[drag.index];
+                if (!p) {
+                    drag = null;
+                    return;
+                }
+                p.x = Math.round((m.x + drag.dx) / 10) * 10;
+                p.y = Math.round((m.y + drag.dy) / 10) * 10;
+                clampPart(p);
+            }
+        });
+
+        canvas.addEventListener('mouseup', function () {
+            drag = null;
+        });
+
+        canvas.addEventListener('mouseleave', function () {
+            drag = null;
+        });
+
+        canvas.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+            if (!isRunning || gameMode !== 'build') return;
+            const m = getMouse(e);
+            const idx = partAt(m.x, m.y);
+            if (idx >= 0) {
+                parts.splice(idx, 1);
+                playSound(220, 0.05);
+            }
+        });
+
+        window.addEventListener('keydown', function (e) {
+            keys[e.code] = true;
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].indexOf(e.code) >= 0) {
+                e.preventDefault();
+            }
+            if (!isRunning) return;
+            if (e.code === 'Digit1') selectedTool = 'block';
+            if (e.code === 'Digit2') selectedTool = 'wheel';
+            if (e.code === 'Digit3') selectedTool = 'motor';
+            if (e.code === 'Digit4') selectedTool = 'heavy';
+            if (e.code === 'KeyR' && gameMode === 'play') backToBuild();
+            if (e.code === 'Enter') {
+                if (gameMode === 'build') startPlay();
+                else backToBuild();
+            }
+        });
+
+        window.addEventListener('keyup', function (e) {
+            keys[e.code] = false;
+        });
+
+        function playSound(freq, duration) {
+            try {
+                if (!audioCtx) {
+                    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtor) return;
+                    audioCtx = new AudioCtor();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.value = freq || 440;
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (duration || 0.08));
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + (duration || 0.08));
+            } catch (err) {
+                /* audio is optional */
+            }
+        }
+    </script>
+</body>
+</html>

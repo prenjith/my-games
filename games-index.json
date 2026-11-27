@@ -1,0 +1,260 @@
+{
+  "games": [
+    {
+      "name": "a-mini-stock-market-you-can-crash.html",
+      "url": "games/a-mini-stock-market-you-can-crash.html",
+      "mtime": 1795728867796.7869,
+      "source": "forge",
+      "title": "A Mini Stock Market You Can Crash",
+      "description": "a mini stock market you can crash"
+    },
+    {
+      "name": "a-fake-daily-horoscope-generator-with-.html",
+      "url": "games/a-fake-daily-horoscope-generator-with-.html",
+      "mtime": 1795665324530.6086,
+      "source": "forge",
+      "title": "A Fake Daily Horoscope Generator With Constellations",
+      "description": "a fake daily horoscope generator with constellations"
+    },
+    {
+      "name": "a-rubber-band-physics-toy.html",
+      "url": "games/a-rubber-band-physics-toy.html",
+      "mtime": 1795663302987.2207,
+      "source": "forge",
+      "title": "A Rubber-Band Physics Toy",
+      "description": "a rubber-band physics toy"
+    },
+    {
+      "name": "a-choose-your-own-adventure-that-lasts.html",
+      "url": "games/a-choose-your-own-adventure-that-lasts.html",
+      "mtime": 1795657018436.2139,
+      "source": "forge",
+      "title": "A Choose-Your-Own-Adventure That Lasts 30 Seconds",
+      "description": "a choose-your-own-adventure that lasts 30 seconds"
+    },
+    {
+      "name": "a-pixel-art-painter-with-8-colors.html",
+      "url": "games/a-pixel-art-painter-with-8-colors.html",
+      "mtime": 1795655122343.1943,
+      "source": "forge",
+      "title": "A Pixel-Art Painter With 8 Colors",
+      "description": "a pixel-art painter with 8 colors"
+    },
+    {
+      "name": "a-language-generator-that-invents-word.html",
+      "url": "games/a-language-generator-that-invents-word.html",
+      "mtime": 1795654824183.5764,
+      "source": "forge",
+      "title": "A Language Generator That Invents Words",
+      "description": "a language generator that invents words"
+    },
+    {
+      "name": "a-button-that-does-something-different.html",
+      "url": "games/a-button-that-does-something-different.html",
+      "mtime": 1795653369941.7095,
+      "source": "forge",
+      "title": "A Button That Does Something Different Every Time You Press It",
+      "description": "a button that does something different every time you press it"
+    },
+    {
+      "name": "a-password-strength-meter-that-judges-.html",
+      "url": "games/a-password-strength-meter-that-judges-.html",
+      "mtime": 1795644945852.3152,
+      "source": "forge",
+      "title": "A Password Strength Meter That Judges You Harshly",
+      "description": "a password strength meter that judges you harshly"
+    },
+    {
+      "name": "type-the-alphabet-as-fast-as-possible.html",
+      "url": "games/type-the-alphabet-as-fast-as-possible.html",
+      "mtime": 1795610338424.8704,
+      "source": "forge",
+      "title": "Type The Alphabet As Fast As Possible",
+      "description": "type the alphabet as fast as possible"
+    },
+    {
+      "name": "simulate-a-plant-growing-over-100-year.html",
+      "url": "games/simulate-a-plant-growing-over-100-year.html",
+      "mtime": 1795598592248.5552,
+      "source": "forge",
+      "title": "Simulate A Plant Growing Over 100 Years",
+      "description": "simulate a plant growing over 100 years"
+    },
+    {
+      "name": "a-petri-dish-where-bacteria-evolve-on-.html",
+      "url": "games/a-petri-dish-where-bacteria-evolve-on-.html",
+      "mtime": 1795593278251.3997,
+      "source": "forge",
+      "title": "A Petri Dish Where Bacteria Evolve On Their Own",
+      "description": "a petri dish where bacteria evolve on their own"
+    },
+    {
+      "name": "guess-the-year-of-invented-historical-.html",
+      "url": "games/guess-the-year-of-invented-historical-.html",
+      "mtime": 1795590730757.5935,
+      "source": "forge",
+      "title": "Guess The Year Of Invented Historical Events",
+      "description": "guess the year of invented historical events"
+    },
+    {
+      "name": "bubble-wrap-that-never-runs-out.html",
+      "url": "games/bubble-wrap-that-never-runs-out.html",
+      "mtime": 1795582821799.2336,
+      "source": "forge",
+      "title": "Bubble Wrap That Never Runs Out",
+      "description": "bubble wrap that never runs out"
+    },
+    {
+      "name": "balance-a-spinning-plate-for-as-long-a.html",
+      "url": "games/balance-a-spinning-plate-for-as-long-a.html",
+      "mtime": 1795578962742.0693,
+      "source": "forge",
+      "title": "Balance A Spinning Plate For As Long As Possible",
+      "description": "balance a spinning plate for as long as possible"
+    },
+    {
+      "name": "an-endless-runner-where-you-are-a-rain.html",
+      "url": "games/an-endless-runner-where-you-are-a-rain.html",
+      "mtime": 1795568686604.0442,
+      "source": "forge",
+      "title": "An Endless Runner Where You Are A Raindrop",
+      "description": "an endless runner where you are a raindrop"
+    },
+    {
+      "name": "a-one-key-rhythm-game.html",
+      "url": "games/a-one-key-rhythm-game.html",
+      "mtime": 1795564675813.6565,
+      "source": "forge",
+      "title": "A One-Key Rhythm Game",
+      "description": "a one-key rhythm game"
+    },
+    {
+      "name": "a-stock-ticker-of-fake-companies.html",
+      "url": "games/a-stock-ticker-of-fake-companies.html",
+      "mtime": 1795561356817.1443,
+      "source": "forge",
+      "title": "A Stock Ticker Of Fake Companies",
+      "description": "a stock ticker of fake companies"
+    },
+    {
+      "name": "a-food-chain-ecosystem-you-feed.html",
+      "url": "games/a-food-chain-ecosystem-you-feed.html",
+      "mtime": 1795557436221.0425,
+      "source": "forge",
+      "title": "A Food-Chain Ecosystem You Feed",
+      "description": "a food-chain ecosystem you feed"
+    },
+    {
+      "name": "a-shadow-puppet-theater.html",
+      "url": "games/a-shadow-puppet-theater.html",
+      "mtime": 1795553821903.1355,
+      "source": "forge",
+      "title": "A Shadow Puppet Theater",
+      "description": "a shadow puppet theater"
+    },
+    {
+      "name": "a-screensaver-that-reacts-to-your-mous.html",
+      "url": "games/a-screensaver-that-reacts-to-your-mous.html",
+      "mtime": 1795549955626.7495,
+      "source": "forge",
+      "title": "A Screensaver That Reacts To Your Mouse",
+      "description": "a screensaver that reacts to your mouse"
+    },
+    {
+      "name": "a-minimalist-tower-defense-on-a-grid.html",
+      "url": "games/a-minimalist-tower-defense-on-a-grid.html",
+      "mtime": 1795535268773.6575,
+      "source": "forge",
+      "title": "A Minimalist Tower Defense On A Grid",
+      "description": "a minimalist tower defense on a grid"
+    },
+    {
+      "name": "a-cookie-clicker-but-for-stars.html",
+      "url": "games/a-cookie-clicker-but-for-stars.html",
+      "mtime": 1795471968225.4526,
+      "source": "forge",
+      "title": "A Cookie Clicker But For Stars",
+      "description": "a cookie clicker but for stars"
+    },
+    {
+      "name": "keep-a-secret-for-as-long-as-you-can.html",
+      "url": "games/keep-a-secret-for-as-long-as-you-can.html",
+      "mtime": 1795422317689.7087,
+      "source": "forge",
+      "title": "Keep A Secret For As Long As You Can",
+      "description": "keep a secret for as long as you can"
+    },
+    {
+      "name": "spend-a-million-dollars-on-absurd-item.html",
+      "url": "games/spend-a-million-dollars-on-absurd-item.html",
+      "mtime": 1795381175342.79,
+      "source": "forge",
+      "title": "Spend A Million Dollars On Absurd Items Before It Runs Out",
+      "description": "spend a million dollars on absurd items before it runs out"
+    },
+    {
+      "name": "guess-the-country-from-its-outline.html",
+      "url": "games/guess-the-country-from-its-outline.html",
+      "mtime": 1795364280735.1292,
+      "source": "forge",
+      "title": "Guess The Country From Its Outline",
+      "description": "guess the country from its outline"
+    },
+    {
+      "name": "a-maze-that-rearranges-itself-every-fe.html",
+      "url": "games/a-maze-that-rearranges-itself-every-fe.html",
+      "mtime": 1795293721478.3853,
+      "source": "forge",
+      "title": "A Maze That Rearranges Itself Every Few Seconds",
+      "description": "a maze that rearranges itself every few seconds"
+    },
+    {
+      "name": "a-time-lapse-of-a-city-growing.html",
+      "url": "games/a-time-lapse-of-a-city-growing.html",
+      "mtime": 1795267695128.0696,
+      "source": "forge",
+      "title": "A Time-Lapse Of A City Growing",
+      "description": "a time-lapse of a city growing"
+    },
+    {
+      "name": "a-markdown-editor-with-live-preview-auto.html",
+      "url": "games/a-markdown-editor-with-live-preview-auto.html",
+      "mtime": 1795219276586.0437,
+      "source": "forge",
+      "title": "a-markdown-editor-with-live-preview-auto",
+      "description": ""
+    },
+    {
+      "name": "a-full-platformer-with-15-handcrafted-le.html",
+      "url": "games/a-full-platformer-with-15-handcrafted-le.html",
+      "mtime": 1795212038349.7197,
+      "source": "forge",
+      "title": "a-full-platformer-with-15-handcrafted-le",
+      "description": ""
+    },
+    {
+      "name": "a-slider-that-shows-the-real-size-of-t.html",
+      "url": "games/a-slider-that-shows-the-real-size-of-t.html",
+      "mtime": 1795204665572.2642,
+      "source": "forge",
+      "title": "A Slider That Shows The Real Size Of Things Compared To A Human",
+      "description": "a slider that shows the real size of things compared to a human"
+    },
+    {
+      "name": "stack-blocks-as-high-as-you-can.html",
+      "url": "games/stack-blocks-as-high-as-you-can.html",
+      "mtime": 1795170384161.0442,
+      "source": "forge",
+      "title": "Stack Blocks As High As You Can",
+      "description": "stack blocks as high as you can"
+    },
+    {
+      "name": "a-gravity-sandbox-where-you-throw-plan.html",
+      "url": "games/a-gravity-sandbox-where-you-throw-plan.html",
+      "mtime": 1795152889046.0908,
+      "source": "forge",
+      "title": "A Gravity Sandbox Where You Throw Planets Around",
+      "description": "a gravity sandbox where you throw planets around"
+    }
+  ]
+}

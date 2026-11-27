@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <title>One-Key Rhythm Game</title>
+  <style>
+    body { font-family: monospace; text-align: center; padding: 20px; background: #111; color: #0f0; }
+    #game { margin: 20px auto; width: 300px; height: 200px; border: 2px solid #0f0; background: #000; }
+    #score { font-size: 24px; margin-bottom: 10px; }
+    #instructions { font-size: 14px; margin-bottom: 10px; }
+    #status { font-size: 18px; margin-bottom: 10px; }
+    #playArea { width: 100%; height: 100%; }
+    #playArea::after { content: '\25CF'; display: block; width: 100%; height: 100%; background: #0f0; border-radius: 50%; }
+  </style>
+</head>
+<body>
+  <h1>One-Key Rhythm Game</h1>
+  <p>Press the key in time with the rhythm!</p>
+  <div id="game">
+    <div id="score">Score: 0</div>
+    <div id="instructions">Press any key to start</div>
+    <div id="status"></div>
+    <div id="playArea"></div>
+  </div>
+
+  <script>
+    // Game variables
+    const canvas = document.getElementById('playArea');
+    const scoreDisplay = document.getElementById('score');
+    const statusDisplay = document.getElementById('status');
+    let score = 0;
+    let isPlaying = false;
+    let lastBeatTime = 0;
+    let audioCtx;
+    let oscillator;
+
+    // Sound management
+    function playSound() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      oscillator = audioCtx.createOscillator();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(440, audioCtx.currentTime); // A4 note
+      oscillator.connect(audioCtx.destination);
+      oscillator.start();
+      oscillator.stop(audioCtx.currentTime + 0.2);
+    }
+
+    // Game logic
+    function gameLoop() {
+      const now = performance.now();
+      const beatInterval = 500; // ms
+      const tolerance = 100; // ms
+
+      if (!isPlaying) {
+        if (lastBeatTime === 0 || now - lastBeatTime > beatInterval + tolerance) {
+          lastBeatTime = now;
+          statusDisplay.textContent = 'Next beat in ' + Math.max(0, beatInterval - (now - lastBeatTime)) + 'ms';
+        }
+        return;
+      }
+
+      // Check for key press
+      const currentTime = performance.now();
+      if (currentTime - lastBeatTime > beatInterval - tolerance && currentTime - lastBeatTime < beatInterval + tolerance) {
+        score++;
+        scoreDisplay.textContent = 'Score: ' + score;
+        statusDisplay.textContent = 'Perfect!';
+        lastBeatTime = currentTime;
+        playSound();
+      } else {
+        statusDisplay.textContent = 'Missed!';
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Event listeners
+    document.addEventListener('keydown', () => {
+      if (!isPlaying) {
+        isPlaying = true;
+        statusDisplay.textContent = 'Playing...';
+        lastBeatTime = performance.now();
+        playSound();
+        requestAnimationFrame(gameLoop);
+      }
+    });
+
+    // Ensure sound works after page load
+    window.addEventListener('load', () => {
+      if (window.File && window.FileReader && window.FileList && window.Blob) {
+        // Sound support exists
+      }
+    });
+  </script>
+</body>
+</html>

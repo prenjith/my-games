@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Guess the Year of Invented!</title>
+    <style>
+        body { font-family: 'Comic Neue', cursive; text-align: center; padding: 50px; background: #f0f8ff; }
+        #game { margin: 20px auto; width: 300px; }
+        input, button { padding: 10px; font-size: 16px; }
+        #result { margin-top: 20px; font-weight: bold; }
+        #score { margin-top: 10px; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <div id="game">
+        <h1>Guess the Year of Invented!</h1>
+        <p>How to play: Guess the year an invention was made!</p>
+        <div id="question">What year was the invention of the telephone?</div>
+        <input type="number" id="guess" min="1000" max="2023">
+        <button onclick="checkGuess()">Submit</button>
+        <div id="result"></div>
+        <div id="score">Score: <span id="scoreValue">0</span></div>
+        <button onclick="resetGame()">Restart</button>
+    </div>
+
+    <script>
+        const events = [
+            { question: "What year was the invention of the telephone?", answer: 1876 },
+            { question: "What year was the invention of the World Wide Web?", answer: 1989 },
+            { question: "What year was the invention of the airplane?", answer: 1903 },
+            { question: "What year was the invention of the television?", answer: 1925 },
+            { question: "What year was the invention of the computer?", answer: 1946 }
+        ];
+
+        let currentEvent = events[Math.floor(Math.random() * events.length)];
+        let score = 0;
+        let audioCtx;
+
+        function checkGuess() {
+            const guess = parseInt(document.getElementById('guess').value);
+            const resultDiv = document.getElementById('result');
+            const scoreValue = document.getElementById('scoreValue');
+            
+            if (isNaN(guess)) {
+                resultDiv.textContent = 'Please enter a valid year!';
+                return;
+            }
+
+            if (guess === currentEvent.answer) {
+                resultDiv.textContent = '🎉 Correct!';
+                score++;
+                scoreValue.textContent = score;
+                
+                // Play success sound
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    audioCtx.resume();
+                }
+                const correctSound = new Audio('https://www.soundjay.com/button/sounds/button-1.mp3');
+                correctSound.play();
+            } else {
+                resultDiv.textContent = `❌ Wrong! The correct answer was ${currentEvent.answer}.`;
+                
+                // Play wrong sound
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    audioCtx.resume();
+                }
+                const wrongSound = new Audio('https://www.soundjay.com/button/sounds/button-2.mp3');
+                wrongSound.play();
+            }
+
+            // Update question
+            currentEvent = events[Math.floor(Math.random() * events.length)];
+            document.getElementById('question').textContent = currentEvent.question;
+            document.getElementById('guess').value = '';
+        }
+
+        // Resume audio context on user interaction
+        document.addEventListener('pointerdown', () => {
+            if (audioCtx) audioCtx.resume();
+        });
+
+        function resetGame() {
+            score = 0;
+            document.getElementById('scoreValue').textContent = score;
+            currentEvent = events[Math.floor(Math.random() * events.length)];
+            document.getElementById('question').textContent = currentEvent.question;
+            document.getElementById('result').textContent = '';
+            document.getElementById('guess').value = '';
+        }
+
+        // Initialize game
+        resetGame();
+    </script>
+</body>
+</html>

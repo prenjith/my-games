@@ -1,0 +1,714 @@
+[
+  {
+    "file": "audio-test.html",
+    "title": "Audio Test",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "billwurtz-portal.html",
+    "title": "Bill Wurtz Portal",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "billwurtz.html",
+    "title": "Bill Wurtz Sentence Machine",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "bot-arena.html",
+    "title": "BOT ARENA",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "browser.html",
+    "title": "Browser",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "build.html",
+    "title": "Build everything.html",
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "id \"viewer\" used in code but not defined in the HTML",
+      "id \"frame\" used in code but not defined in the HTML",
+      "id \"vtitle\" used in code but not defined in the HTML",
+      "id \"vopen\" used in code but not defined in the HTML"
+    ]
+  },
+  {
+    "file": "everything.html",
+    "title": "My Games — everything (single file)",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "gloop-escape.html",
+    "title": "Gloop's Great Escape",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "hub.html",
+    "title": "My Games",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "index.html",
+    "title": "My Games",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "study.html",
+    "title": "ChemLab — Interactive Periodic Table & Chemistry Tools",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "youtube.html",
+    "title": "YouTube Player",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "youtubers.html",
+    "title": "YouTubers",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-09-21-a-base64-url-hash-encoder-decoder.html",
+    "title": "CIPHERDECK — Base64 · URL · Hash Encoder/Decoder",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-09-21-dropworks.html",
+    "title": "DROPWORKS — 2D Vehicle &amp; Machine Sandbox",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-09-29-a-2d-physics-sandbox-where-you-build-veh.html",
+    "title": "2D Physics Sandbox",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-10-15-a-battle-royale-against-20-bots-on-a-shr.html",
+    "title": "Battle Royale",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-10-16-a-css-gradient-and-box-shadow-playground.html",
+    "title": "Gradient Forge — CSS Gradient &amp; Shadow Playground",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-10-17-a-card-battler-against-ai-opponents-with.html",
+    "title": "ARCANA — Duels of the Fallen",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-10-18-a-json-formatter-validator-and-tree-expl.html",
+    "title": "JSON Formatter & Tree Explorer",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-10-23-a-city-builder-with-zoning-money-populat.html",
+    "title": "City Builder",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-10-25-a-detective-game-where-you-solve-cases-f.html",
+    "title": "Clue Detective",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-10-27-a-factory-automation-game-with-belts-mac.html",
+    "title": "IRONFLOW — Factory Automation",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-06-a-farming-sim-with-seasons-crops-animals.html",
+    "title": "Farming Sim",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-09-a-pomodoro-timer-with-session-statistics.html",
+    "title": "Pomodoro Timer",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-10-a-full-platformer-with-15-handcrafted-le.html",
+    "title": "Platformer",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-15-a-color-palette-generator-with-accessibi.html",
+    "title": "Color Palette Generator",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-20-a-god-game-sandbox-with-terrain-follower.html",
+    "title": "God Game Sandbox",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-21-a-cron-expression-explainer-with-next-ru.html",
+    "title": "Cron Explorer",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-22-a-metroidvania-lite-with-abilities-secre.html",
+    "title": "Metroidvania Lite",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "drops/2026-11-25-a-habit-tracker-stored-locally-with-stre.html",
+    "title": "Habit Tracker",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "chem/flashcards.html",
+    "title": "Flashcards — ChemLab",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "chem/index.html",
+    "title": "ChemLab — Interactive Chemistry Workspace",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "chem/lab.html",
+    "title": "3D Lab — ChemLab",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "chem/table.html",
+    "title": "Periodic Table — ChemLab",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "chem/tools.html",
+    "title": "Chemistry Tools — ChemLab",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "chem/trends.html",
+    "title": "Periodic Trends — ChemLab",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "chem/worksheet.html",
+    "title": "Worksheet Studio — ChemLab",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/balance-a-spinning-plate-for-as-long-a.html",
+    "title": "Balance a Spinning Plate",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/balance-a-spinning-plate-for-as-long-a.html",
+    "title": "Balance a Spinning Plate",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/bubble-wrap-that-never-runs-out.html",
+    "title": "Bubble Wrap That Never Runs Out!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/bubble-wrap-that-never-runs-out.html",
+    "title": "Bubble Wrap That Never Runs Out!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/guess-the-country-from-its-outline.html",
+    "title": "Guess the Country — Outline Quiz",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-shadow-puppet-theater.html",
+    "title": "Shadow Puppet Theater",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/guess-the-year-of-invented-historical-.html",
+    "title": "Guess the Year of Invented!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/keep-a-secret-for-as-long-as-you-can.html",
+    "title": "Keep a Secret",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-mini-stock-market-you-can-crash.html",
+    "title": "Mini Stock Market Crash",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/simulate-a-plant-growing-over-100-year.html",
+    "title": "Simulate a Plant Growing Over 100 Years",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/spend-a-million-dollars-on-absurd-item.html",
+    "title": "Spend a Million Dollars on Absurd Items",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-choose-your-own-adventure-that-lasts.html",
+    "title": "A Choose-Your-Own-Adventure That Lasts 30 Seconds",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-mini-stock-market-you-can-crash.html",
+    "title": "Mini Stock Market Crash",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/stack-blocks-as-high-as-you-can.html",
+    "title": "Stack Blocks as High as You Can!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-minimalist-tower-defense-on-a-grid.html",
+    "title": "a-minimalist-tower-defense-on-a-grid.html",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/type-the-alphabet-as-fast-as-possible.html",
+    "title": "Type the Alphabet!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-cookie-clicker-but-for-stars.html",
+    "title": "Star Clicker",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-shadow-puppet-theater.html",
+    "title": "Shadow Puppet Theater",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-food-chain-ecosystem-you-feed.html",
+    "title": "A Food-Chain Ecosystem You Feed",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-one-key-rhythm-game.html",
+    "title": "One-Key Rhythm Game",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-gravity-sandbox-where-you-throw-plan.html",
+    "title": "gravity sandbox",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/balance-a-spinning-plate-for-as-long-a.html",
+    "title": "Balance a Spinning Plate",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/bubble-wrap-that-never-runs-out.html",
+    "title": "Bubble Wrap That Never Runs Out!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-password-strength-meter-that-judges-.html",
+    "title": "Password Strength Judge",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/guess-the-country-from-its-outline.html",
+    "title": "Guess the Country — Outline Quiz",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/guess-the-year-of-invented-historical-.html",
+    "title": "Guess the Year of Invented!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-petri-dish-where-bacteria-evolve-on-.html",
+    "title": "Petri Dish Evolution",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/keep-a-secret-for-as-long-as-you-can.html",
+    "title": "Keep a Secret",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/simulate-a-plant-growing-over-100-year.html",
+    "title": "Simulate a Plant Growing Over 100 Years",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-button-that-does-something-different.html",
+    "title": "A Button That Does Something Different",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/spend-a-million-dollars-on-absurd-item.html",
+    "title": "Spend a Million Dollars on Absurd Items",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/type-the-alphabet-as-fast-as-possible.html",
+    "title": "Type the Alphabet!",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-language-generator-that-invents-word.html",
+    "title": "Language Generator",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-password-strength-meter-that-judges-.html",
+    "title": "Password Strength Judge",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-button-that-does-something-different.html",
+    "title": "A Button That Does Something Different",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-pixel-art-painter-with-8-colors.html",
+    "title": "Pixel Art Painter (8 Colors)",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-choose-your-own-adventure-that-lasts.html",
+    "title": "A Choose-Your-Own-Adventure That Lasts 30 Seconds",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-cookie-clicker-but-for-stars.html",
+    "title": "Star Clicker",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-rubber-band-physics-toy.html",
+    "title": "Rubber Band Physics Toy",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-food-chain-ecosystem-you-feed.html",
+    "title": "A Food-Chain Ecosystem You Feed",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-slider-that-shows-the-real-size-of-t.html",
+    "title": "Real Size Slider",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-gravity-sandbox-where-you-throw-plan.html",
+    "title": "gravity sandbox",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-language-generator-that-invents-word.html",
+    "title": "Language Generator",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-full-platformer-with-15-handcrafted-le.html",
+    "title": "Platformer",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-mini-stock-market-you-can-crash.html",
+    "title": "Mini Stock Market Crash",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-markdown-editor-with-live-preview-auto.html",
+    "title": "Markdown Editor Game",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-minimalist-tower-defense-on-a-grid.html",
+    "title": "a-minimalist-tower-defense-on-a-grid.html",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-one-key-rhythm-game.html",
+    "title": "One-Key Rhythm Game",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-stock-ticker-of-fake-companies.html",
+    "title": "Fake Street — a stock ticker of fake companies",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-petri-dish-where-bacteria-evolve-on-.html",
+    "title": "Petri Dish Evolution",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-pixel-art-painter-with-8-colors.html",
+    "title": "Pixel Art Painter (8 Colors)",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-fake-daily-horoscope-generator-with-.html",
+    "title": "Daily Horoscope — 100% real stars, 0% real predictions",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-rubber-band-physics-toy.html",
+    "title": "Rubber Band Physics Toy",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-time-lapse-of-a-city-growing.html",
+    "title": "City Growth Time-Lapse",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-shadow-puppet-theater.html",
+    "title": "Shadow Puppet Theater",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-slider-that-shows-the-real-size-of-t.html",
+    "title": "Real Size Slider",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/an-endless-runner-where-you-are-a-rain.html",
+    "title": "Raindrop Run — an endless fall",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-stock-ticker-of-fake-companies.html",
+    "title": "Fake Street — a stock ticker of fake companies",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-time-lapse-of-a-city-growing.html",
+    "title": "City Growth Time-Lapse",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-maze-that-rearranges-itself-every-fe.html",
+    "title": "Maze That Rearranges Itself",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/an-endless-runner-where-you-are-a-rain.html",
+    "title": "Raindrop Run — an endless fall",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/balance-a-spinning-plate-for-as-long-a.html",
+    "title": "Balance a Spinning Plate",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "games/a-screensaver-that-reacts-to-your-mous.html",
+    "title": "A Screensaver That Reacts to Your Mouse",
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  }
+]

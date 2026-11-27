@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Balance the Plate</title>
+    <style>
+        body { margin: 0; background: #111; color: #fff; font-family: monospace; }
+        canvas { display: block; margin: 20px auto; background: #222; border: 2px solid #444; }
+        #info { text-align: center; font-size: 1.2em; margin: 10px; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h1>Balance the Plate</h1>
+        <p>Move mouse/keys to balance the spinning plate</p>
+    </div>
+    <canvas id="game"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800;
+        canvas.height = 600;
+        
+        // Game state
+        const plate = {
+            x: canvas.width/2,
+            y: canvas.height/2,
+            radius: 80,
+            angle: 0,
+            angularVelocity: 0,
+            tilt: 0,
+            rotation: 0,
+            isBalanced: true,
+            score: 0,
+            gameOver: false
+        };
+        
+        let audioCtx;
+        let spinSound;
+        let crashSound;
+        let lastInteraction = 0;
+        
+        // Initialize sounds
+        function initSounds() {
+            spinSound = new Audio('/Users/pranav/dev/games/spin.mp3');
+            crashSound = new Audio('/Users/pranav/dev/games/crash.mp3');
+            spinSound.volume = 0.5;
+            crashSound.volume = 0.5;
+        }
+        
+        // Resume audio context
+        function resumeAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            try {
+                audioCtx.resume();
+            } catch (e) {
+                console.log('AudioContext resume failed:', e);
+            }
+        }
+        
+        // Handle user interaction
+        document.addEventListener('pointerdown', resumeAudio);
+        document.addEventListener('keydown', resumeAudio);
+        
+        // Game loop
+        function gameLoop() {
+            if (plate.gameOver) return;
+            
+            // Update physics
+            plate.angularVelocity += plate.tilt * 0.01;
+            plate.angle += plate.angularVelocity;
+            plate.rotation = plate.angle * 180 / Math.PI;
+            
+            // Check balance
+            if (Math.abs(plate.angularVelocity) > 0.1) {
+                plate.isBalanced = false;
+                plate.score += 1;
+            } else {
+                plate.isBalanced = true;
+            }
+            
+            // Draw plate
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(plate.x, plate.y);
+            ctx.rotate(plate.angle);
+            
+            // Draw plate edge
+            ctx.beginPath();
+            ctx.arc(0, 0, plate.radius, 0, Math.PI*2);
+            ctx.fillStyle = '#444';
+            ctx.fill();
+            
+            // Draw center dot
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI*2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            
+            ctx.restore();
+            
+            // Draw score
+            ctx.fillStyle = '#fff';
+            ctx.font = '20px monospace';
+            ctx.fillText(`Score: ${plate.score}`, 10, 30);
+            
+            // Game over check
+            if (Math.abs(plate.angularVelocity) > 1) {
+                plate.gameOver = true;
+                crashSound.play();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Handle input
+        document.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Tilt based on mouse position
+            plate.tilt = (x - canvas.width/2) * 0.001;
+        });
+        
+        document.addEventListener('keydown', e => {
+            switch(e.key) {
+                case 'ArrowLeft':
+                    plate.tilt = -0.01;
+                    break;
+                case 'ArrowRight':
+                    plate.tilt = 0.01;
+                    break;
+            }
+        });
+        
+        // Start game
+        initSounds();
+        gameLoop();
+    </script>
+</body>
+</html>
