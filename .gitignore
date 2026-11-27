@@ -1,16 +1,52 @@
+# ---- OS / editor ----
 .DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# ---- dependencies / build ----
 node_modules/
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
+venv/
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
 
-# runtime backups and logs
+# ---- secrets & credentials (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+.npmrc
+.netrc
+secrets.json
+credentials.json
+
+# ---- runtime backups and logs ----
+*.log
+*.v8.log
+logs/
 .game-forge/backups/
 .game-forge/logs/
 .bot-arena-autoupdate/backups/
 .bot-arena-autoupdate/logs/
 .gloop-autoupdate/backups/
 .gloop-autoupdate/logs/
-*.log
+*.bak
 archive/
 session.json
+
+# ---- local-only / large ----
+*.local
